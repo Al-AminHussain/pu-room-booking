@@ -5,7 +5,7 @@ import {
   CONFLICT_MESSAGE,
   createBooking,
   fetchDayBookings,
-  fetchRoom,
+  fetchRoomByRef,
   type DayBooking,
 } from '../lib/bookings'
 import type { Room } from '../lib/types'
@@ -39,7 +39,7 @@ export function RoomDetail() {
   useEffect(() => {
     if (!id) return
     let alive = true
-    fetchRoom(id)
+    fetchRoomByRef(id)
       .then((r) => {
         if (alive) setRoom(r)
       })
@@ -54,14 +54,17 @@ export function RoomDetail() {
     }
   }, [id])
 
+  // Booked times are looked up by the resolved room id, not the URL
+  // reference (which may be a name slug, not the id).
+  const roomId = room?.id
   useEffect(() => {
-    if (!id || !date) {
+    if (!roomId || !date) {
       setDayBookings([])
       return
     }
     let alive = true
     setDayLoading(true)
-    fetchDayBookings(id, date)
+    fetchDayBookings(roomId, date)
       .then((list) => {
         if (alive) setDayBookings(list)
       })
@@ -74,7 +77,7 @@ export function RoomDetail() {
     return () => {
       alive = false
     }
-  }, [id, date])
+  }, [roomId, date])
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
@@ -250,6 +253,19 @@ export function RoomDetail() {
                 </p>
               </form>
             )}
+          </div>
+
+          <div className="card reveal" style={{ marginTop: 16 }}>
+            <h2>About this room</h2>
+            <ul className="about-list">
+              <li>Type: {TYPE_LABELS[room.room_type]}</li>
+              <li>Capacity: {room.capacity}</li>
+              {room.building && <li>Building: {room.building}</li>}
+              {room.floor && <li>Floor: {room.floor}</li>}
+              {shown.equipment.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
           </div>
 
           {user && (

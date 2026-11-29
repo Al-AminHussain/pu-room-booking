@@ -40,6 +40,26 @@ export function Landing() {
             </div>
           </div>
           <div className="hero-photo-wrap">
+            <div className="hero-photo hero-photo-back hero-photo-back-a" aria-hidden="true">
+              <img
+                src="/images/rooms/seminar-a.jpg"
+                alt=""
+                width={1920}
+                height={1280}
+                loading="lazy"
+                decoding="async"
+              />
+            </div>
+            <div className="hero-photo hero-photo-back hero-photo-back-b" aria-hidden="true">
+              <img
+                src="/images/rooms/computer-lab-1.jpg"
+                alt=""
+                width={1920}
+                height={1280}
+                loading="lazy"
+                decoding="async"
+              />
+            </div>
             <div className="hero-photo">
               <img
                 src={HERO_IMAGE}

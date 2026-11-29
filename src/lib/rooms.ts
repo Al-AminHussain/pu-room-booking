@@ -27,6 +27,20 @@ function cleanCode(code: string): string {
   return code.replace(/^DEMO-/i, '').trim()
 }
 
+export { cleanCode }
+
+/** URL slug for a room, from its display name: lowercase, spaces become
+ *  hyphens, anything else unsafe is dropped. "Computer Lab 1" becomes
+ *  "computer-lab-1". Falls back to the clean room code if the name
+ *  slugifies to nothing. */
+export function roomSlug(room: Room): string {
+  const slug = cleanRoomName(room.room_name)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+  return slug || cleanCode(room.room_code).toLowerCase()
+}
+
 export function roomImage(room: Room): string {
   return BY_CODE[cleanCode(room.room_code)] ?? BY_TYPE[room.room_type]
 }

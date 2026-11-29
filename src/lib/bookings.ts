@@ -1,7 +1,7 @@
 import { supabase } from './supabase'
 import type { Booking, BookingStatus, Room } from './types'
 import { toDhakaISO, nextDay } from './format'
-import { cleanRoomName, displayRoom } from './rooms'
+import { cleanRoomName, cleanCode, displayRoom, roomSlug } from './rooms'
 
 export const CONFLICT_MESSAGE =
   'This room is already requested or approved for part of the selected time. Please choose another time or room.'
@@ -32,6 +32,28 @@ export async function fetchRoom(id: string): Promise<Room | null> {
   if (error) throw userError('fetchRoom failed:', error, 'Could not load this room.')
   const room = (data as Room | null) ?? null
   return room ? displayRoom(room) : null
+}
+
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/** Resolve a room detail reference: a name slug (e.g. computer-lab-1),
+ *  a room code (e.g. LAB-1), or the raw id. Slugs are the canonical
+ *  links; ids and codes keep old links and bookmarks working. */
+export async function fetchRoomByRef(ref: string): Promise<Room | null> {
+  if (UUID_RE.test(ref)) return fetchRoom(ref)
+  const { data, error } = await supabase
+    .from('rooms')
+    .select('*')
+    .eq('is_active', true)
+  if (error) throw userError('fetchRoom failed:', error, 'Could not load this room.')
+  const rooms = ((data ?? []) as Room[]).map(displayRoom)
+  const needle = ref.toLowerCase()
+  return (
+    rooms.find((r) => roomSlug(r) === needle) ??
+    rooms.find((r) => cleanCode(r.room_code).toLowerCase() === needle) ??
+    null
+  )
 }
 
 export interface DayBooking {

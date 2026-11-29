@@ -297,12 +297,31 @@ button {
 }
 .hero-photo {
   position: relative;
+  z-index: 1;
   border-radius: var(--radius-lg);
   overflow: hidden;
   aspect-ratio: 16 / 9;
   align-self: center;
   background: var(--navy-dark);
   box-shadow: 0 24px 48px rgba(0, 0, 0, 0.35);
+}
+/* Layered collage: two extra room photos peek out from behind the main
+   hero image, offset and slightly rotated like a stacked deck. They are
+   decorative (aria-hidden in the markup) and stay behind the main photo. */
+.hero-photo-back {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  box-shadow: 0 16px 32px rgba(0, 0, 0, 0.3);
+}
+.hero-photo-back-a {
+  transform: translate(22px, -20px) rotate(2.5deg);
+}
+.hero-photo-back-b {
+  transform: translate(-22px, 20px) rotate(-2.5deg);
+}
+.hero-photo-back img {
+  animation: none;
 }
 .hero-photo img {
   display: block;
@@ -505,6 +524,16 @@ button {
 }
 .detail-photo:hover img {
   transform: scale(1.02);
+}
+
+/* Room breakdown — one point per line, same card style as the rest. */
+.about-list {
+  list-style: disc;
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 6px;
+  font-size: 15px;
 }
 
 /* Badges */
@@ -872,6 +901,14 @@ table.data th {
   .hero-photo-wrap::before {
     transform: translate(10px, 10px);
   }
+  /* Collage layers tuck in closer on narrow screens so nothing
+     overflows the viewport or crowds the hero text. */
+  .hero-photo-back-a {
+    transform: translate(14px, -12px) rotate(2deg);
+  }
+  .hero-photo-back-b {
+    transform: translate(-14px, 12px) rotate(-2deg);
+  }
   .detail-grid {
     grid-template-columns: 1fr;
     gap: 24px;
@@ -980,6 +1017,12 @@ table.data th {
   }
   .hero-actions .btn {
     width: 100%;
+  }
+  .hero-photo-back-a {
+    transform: translate(10px, -10px) rotate(1.5deg);
+  }
+  .hero-photo-back-b {
+    transform: translate(-10px, 10px) rotate(-1.5deg);
   }
   .kv {
     grid-template-columns: 1fr;

@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import type { Room } from '../lib/types'
-import { displayRoom, roomImage } from '../lib/rooms'
+import { displayRoom, roomImage, roomSlug } from '../lib/rooms'
 import { useAuth } from '../lib/auth'
 
 const TYPE_LABELS: Record<Room['room_type'], string> = {
@@ -21,10 +21,11 @@ export function RoomCard({
   const extra = shown.equipment.length - shownEquipment.length
   const { profile } = useAuth()
   const isAdmin = profile?.role === 'admin'
+  const detailUrl = `/rooms/${roomSlug(room)}`
   return (
     <article className="card room-card reveal">
       <Link
-        to={`/rooms/${room.id}`}
+        to={detailUrl}
         className="room-photo"
         tabIndex={-1}
         aria-hidden="true"
@@ -52,7 +53,7 @@ export function RoomCard({
           </div>
         </div>
         <div>
-          <Link to={`/rooms/${room.id}`} className="btn btn-primary btn-sm">
+          <Link to={detailUrl} className="btn btn-primary btn-sm">
             {isAdmin ? 'View room' : 'View & book'}
           </Link>
         </div>
