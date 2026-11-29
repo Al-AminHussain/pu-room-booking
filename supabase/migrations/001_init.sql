@@ -269,3 +269,15 @@ create policy "Bookings: admin review" on public.bookings
   for update
   using (public.is_admin() and status = 'pending')
   with check (public.is_admin() and status in ('approved', 'rejected'));
+
+-- ---------------------------------------------------------------------------
+-- Table-level privileges for the PostgREST roles (anon / authenticated)
+-- ---------------------------------------------------------------------------
+-- RLS policies alone are NOT enough: without these grants PostgREST returns
+-- 42501 "permission denied for table ..." even when a policy would allow
+-- the row. The grants open the table-level door; the RLS policies above
+-- still decide which rows each user may read, insert or update.
+-- No DELETE grants: the app never deletes rows.
+grant select on public.rooms to anon, authenticated;
+grant select, insert, update on public.profiles to authenticated;
+grant select, insert, update on public.bookings to authenticated;
