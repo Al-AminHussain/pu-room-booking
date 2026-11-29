@@ -251,11 +251,17 @@ button {
 }
 
 /* Hero — compact and balanced: content defines the height, the heading
-   sits near the top, and the photo is a proper landscape image. */
+   sits near the top, and the photo is a proper landscape image.
+   overflow: hidden clips the collage back layers: layer A is translated
+   22px right and rotated 2.5deg, so at viewports where the container is
+   full-width its corner pokes ~3px past the viewport edge and the whole
+   page can be nudged sideways. Clipping at the section edge removes
+   only that sliver — the collage inside the viewport is unchanged. */
 .hero {
   background: var(--navy);
   color: #fff;
   padding: 72px 0;
+  overflow: hidden;
 }
 .hero-inner {
   display: grid;
