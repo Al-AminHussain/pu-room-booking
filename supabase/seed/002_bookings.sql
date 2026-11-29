@@ -25,7 +25,10 @@ with
   s2 as (select id from auth.users where email = 'student2@pu-demo.local')
 insert into public.bookings
   (room_id, user_id, purpose, start_at, end_at, status, reviewed_by, reviewed_at, review_note, cancelled_at)
-select r.id, u.id, b.purpose, b.start_at, b.end_at, b.status,
+-- NOTE: the VALUES list resolves the time literals as text, and Postgres
+-- will not implicitly cast text to timestamptz in this INSERT ... SELECT
+-- form (error 42804), so cast explicitly here.
+select r.id, u.id, b.purpose, b.start_at::timestamptz, b.end_at::timestamptz, b.status,
        case when b.status in ('approved', 'rejected') then (select id from adm) end,
        case when b.status in ('approved', 'rejected') then now() end,
        b.review_note,
