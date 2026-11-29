@@ -190,8 +190,6 @@ button {
   width: auto;
   flex-shrink: 0;
   display: block;
-  border-radius: 10px;
-  object-fit: contain;
 }
 .brand-text {
   font-family: var(--display);
