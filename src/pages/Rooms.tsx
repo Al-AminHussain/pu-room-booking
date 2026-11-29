@@ -17,6 +17,7 @@ export function Rooms() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [filter, setFilter] = useState<Filter>('all')
+  const [query, setQuery] = useState('')
 
   useEffect(() => {
     let alive = true
@@ -35,10 +36,16 @@ export function Rooms() {
     }
   }, [])
 
-  const shown = useMemo(
-    () => (filter === 'all' ? rooms : rooms.filter((r) => r.room_type === filter)),
-    [rooms, filter],
-  )
+  const shown = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    return rooms.filter(
+      (r) =>
+        (filter === 'all' || r.room_type === filter) &&
+        (q === '' ||
+          r.room_name.toLowerCase().includes(q) ||
+          r.room_code.toLowerCase().includes(q)),
+    )
+  }, [rooms, filter, query])
 
   return (
     <div className="page container">
@@ -46,6 +53,17 @@ export function Rooms() {
       <p>
         Classrooms, labs and seminar rooms.
       </p>
+      <div className="field" style={{ marginBottom: 16 }}>
+        <label htmlFor="room-search">Search rooms</label>
+        <input
+          id="room-search"
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search by room name or code"
+          maxLength={100}
+        />
+      </div>
       <div className="filter-bar" role="group" aria-label="Filter by room type">
         {FILTERS.map((f) => (
           <button
@@ -64,7 +82,11 @@ export function Rooms() {
         <div className="alert alert-error" role="alert">{error}</div>
       )}
       {!loading && !error && shown.length === 0 && (
-        <div className="empty">No rooms match this filter.</div>
+        <div className="empty">
+          {query.trim()
+            ? `No rooms match “${query.trim()}”.`
+            : 'No rooms match this filter.'}
+        </div>
       )}
       <div className="grid rooms-grid">
         {shown.map((room) => (

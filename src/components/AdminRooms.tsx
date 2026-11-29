@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import {
   createRoom,
   fetchAllRooms,
@@ -63,6 +63,9 @@ export function AdminRooms() {
   const [saving, setSaving] = useState(false)
   const [actingId, setActingId] = useState<string | null>(null)
   const [confirmDeactivate, setConfirmDeactivate] = useState<Room | null>(null)
+  const [search, setSearch] = useState('')
+  const formRef = useRef<HTMLDivElement>(null)
+  const codeInputRef = useRef<HTMLInputElement>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -92,6 +95,23 @@ export function AdminRooms() {
     setEditingId(null)
     setFormError(null)
   }
+
+  /** Reset the form to Add mode and bring it into view. */
+  function focusAddForm() {
+    cancelEdit()
+    formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    codeInputRef.current?.focus({ preventScroll: true })
+  }
+
+  const shown = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    if (q === '') return rooms
+    return rooms.filter(
+      (r) =>
+        r.room_name.toLowerCase().includes(q) ||
+        r.room_code.toLowerCase().includes(q),
+    )
+  }, [rooms, search])
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
@@ -188,7 +208,7 @@ export function AdminRooms() {
       )}
 
       <div className="admin-rooms-grid">
-        <div className="admin-rooms-form">
+        <div className="admin-rooms-form" ref={formRef}>
           <div className="card">
             <h2>{editingId ? 'Edit room' : 'Add a room'}</h2>
             <form className="form" onSubmit={onSubmit}>
@@ -201,6 +221,7 @@ export function AdminRooms() {
                   <input
                     id="room-code"
                     type="text"
+                    ref={codeInputRef}
                     value={form.room_code}
                     onChange={(e) => setForm((prev) => ({ ...prev, room_code: e.target.value }))}
                     placeholder="e.g. LAB-3"
@@ -301,11 +322,30 @@ export function AdminRooms() {
           </div>
         </div>
         <div className="admin-rooms-list">
+          <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', marginBottom: 16 }}>
+            <div className="field" style={{ flex: 1, marginBottom: 0 }}>
+              <label htmlFor="admin-room-search">Search rooms</label>
+              <input
+                id="admin-room-search"
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search by room code or name"
+                maxLength={100}
+              />
+            </div>
+            <button type="button" className="btn btn-primary" onClick={focusAddForm}>
+              Add room
+            </button>
+          </div>
           {loading && <p className="loading">Loading rooms…</p>}
           {!loading && rooms.length === 0 && (
             <div className="empty">No rooms yet.</div>
           )}
-          {!loading && rooms.length > 0 && (
+          {!loading && rooms.length > 0 && shown.length === 0 && (
+            <div className="empty">No rooms match your search.</div>
+          )}
+          {!loading && shown.length > 0 && (
             <div className="table-wrap">
               <table className="data">
                 <thead>
@@ -321,7 +361,7 @@ export function AdminRooms() {
                   </tr>
                 </thead>
                 <tbody>
-                  {rooms.map((room) => (
+                  {shown.map((room) => (
                     <tr key={room.id}>
                       <td>{room.room_code}</td>
                       <td>{room.room_name}</td>
