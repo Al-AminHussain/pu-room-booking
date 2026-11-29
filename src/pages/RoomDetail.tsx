@@ -79,25 +79,22 @@ export function RoomDetail() {
     }
   }, [roomId, userId])
 
-  // Availability calendar day: the form's selected date, or today in
-  // Dhaka when nothing is picked yet. Refetches whenever the date changes.
-  const calDay = date || todayDhaka()
-
-  // Busy ranges for the calendar day, from the room_day_busy database
-  // function. Null means the function is unavailable (migration not
-  // applied yet) — the calendar hides itself and the booking form keeps
-  // working. Advisory display only; the database exclusion constraint
-  // still makes the final decision at submission time.
+  // Availability calendar day: only the form's selected date. The
+  // calendar stays hidden until the user actually picks a date — it
+  // never falls back to today. Refetches whenever the date changes.
   useEffect(() => {
-    if (!roomId) return
+    if (!roomId || !date) {
+      setBusy(null)
+      return
+    }
     let alive = true
-    fetchRoomDayBusy(roomId, calDay).then((list) => {
+    fetchRoomDayBusy(roomId, date).then((list) => {
       if (alive) setBusy(list)
     })
     return () => {
       alive = false
     }
-  }, [roomId, calDay])
+  }, [roomId, date])
 
   // Hourly slots 08:00–18:00. A slot is busy when its half-open hour
   // overlaps any busy range — the same half-open rule as the database
@@ -105,10 +102,10 @@ export function RoomDetail() {
   const slotBusy = (hour: number) => {
     if (!busy) return false
     const slotStart = Date.parse(
-      toDhakaISO(calDay, `${String(hour).padStart(2, '0')}:00`),
+      toDhakaISO(date, `${String(hour).padStart(2, '0')}:00`),
     )
     const slotEnd = Date.parse(
-      toDhakaISO(calDay, `${String(hour + 1).padStart(2, '0')}:00`),
+      toDhakaISO(date, `${String(hour + 1).padStart(2, '0')}:00`),
     )
     return busy.some(
       (b) => slotStart < Date.parse(b.end_at) && slotEnd > Date.parse(b.start_at),
@@ -116,11 +113,10 @@ export function RoomDetail() {
   }
 
   // A free slot fills the form: start at the slot hour, end one hour
-  // later, and the form date follows the calendar day.
+  // later. Only reachable once a date is picked, so the date is already set.
   function pickSlot(hour: number) {
     setStart(`${String(hour).padStart(2, '0')}:00`)
     setEnd(`${String(hour + 1).padStart(2, '0')}:00`)
-    if (date !== calDay) setDate(calDay)
   }
 
   // Half-open overlap: an existing booking blocks the selected time when
@@ -332,17 +328,17 @@ export function RoomDetail() {
             )}
           </div>
 
-          {busy !== null && (
+          {date && busy !== null && (
             <div className="card reveal" style={{ marginTop: 16 }}>
               <h2>Availability</h2>
               <p style={{ color: 'var(--muted)', marginBottom: 0 }}>
-                {fmtDate(`${calDay}T12:00:00+06:00`)}
+                {fmtDate(`${date}T12:00:00+06:00`)}
               </p>
               <div className="avail-grid">
                 {[8, 9, 10, 11, 12, 13, 14, 15, 16, 17].map((hour) => {
                   const isBusy = slotBusy(hour)
                   const label = fmtTime(
-                    toDhakaISO(calDay, `${String(hour).padStart(2, '0')}:00`),
+                    toDhakaISO(date, `${String(hour).padStart(2, '0')}:00`),
                   )
                   return (
                     <button
