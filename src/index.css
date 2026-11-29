@@ -521,13 +521,22 @@ button {
   margin: 0 0 20px;
 }
 
-/* Desktop only (two-column layout): the left column sticks while the
-   booking form scrolls, so the room photo comes down along with the
-   page. The grid item is start-aligned inside the taller row, so it
-   has room to travel; the header is not sticky, so a small top
-   offset is enough. Mobile stays single-column with no sticking. */
+/* Desktop only (two-column layout): the room photo itself sticks
+   while the booking form scrolls, so the photo comes down along with
+   the page. Sticky only works when the sticking element is strictly
+   shorter than its containing block — the old rule stuck the whole
+   left column, but that column was exactly as tall as its grid row
+   whenever the right column was shorter (e.g. logged out, when the
+   form is just a login button), so it had zero room to travel and
+   scrolled 1:1 with the page. Instead the left column stretches to
+   the full row height and only the photo sticks inside it, so the
+   photo always has room to travel. Mobile stays single-column with
+   no sticking. */
 @media (min-width: 961px) {
   .detail-side {
+    align-self: stretch;
+  }
+  .detail-photo {
     position: sticky;
     top: 16px;
   }
