@@ -10,7 +10,8 @@ Admins review the requests and approve or reject them.
 
 - Browse rooms — classrooms, labs and seminar rooms — with capacity and
   equipment
-- Pick a date and time and see which slots are already taken
+- Pick a date and see the day's availability grid, with free and booked
+  hours — tap a free hour to fill the booking form
 - Send a booking request with a purpose
 - See all their bookings in My Bookings, with the current status
 - Cancel a booking they no longer need
@@ -23,6 +24,8 @@ Admins review the requests and approve or reject them.
 - See every booking request in one place, with who asked for it and when
 - Approve or reject a request, with a note
 - Filter requests by status
+- Add rooms, edit their details, or deactivate a room so it stops
+  accepting new bookings — existing bookings are not affected
 
 ## Privacy and security
 
