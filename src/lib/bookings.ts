@@ -137,6 +137,28 @@ export async function updateRoomImage(id: string, imageUrl: string | null): Prom
   }
 }
 
+/** Public URL prefix for files in the room-images bucket. A room photo
+ *  URL is this prefix plus the storage path (rooms/<room-id>/<file>). */
+const ROOM_IMAGE_PUBLIC_URL_PREFIX =
+  'https://vohouwuiaileykvyxwsi.supabase.co/storage/v1/object/public/room-images/'
+
+/** Delete a room photo from Storage, best-effort. The URL must be a
+ *  room-images public URL; anything else (bundled photos, external
+ *  URLs) is left alone. A failure never throws — the caller must not
+ *  lose the room update because the file delete failed. Requires
+ *  migration 005 (admin DELETE policy); without it the call reports
+ *  success while the file stays, so the column update stays the source
+ *  of truth. */
+export async function removeRoomImage(imageUrl: string | null): Promise<void> {
+  if (!imageUrl || !imageUrl.startsWith(ROOM_IMAGE_PUBLIC_URL_PREFIX)) return
+  const path = imageUrl.slice(ROOM_IMAGE_PUBLIC_URL_PREFIX.length)
+  if (!path) return
+  const { error } = await supabase.storage.from(ROOM_IMAGE_BUCKET).remove([path])
+  if (error) {
+    console.error('removeRoomImage failed:', error)
+  }
+}
+
 export interface RoomUpdate {
   room_name: string
   room_type: Room['room_type']

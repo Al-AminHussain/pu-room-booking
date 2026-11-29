@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, ty
 import {
   createRoom,
   fetchAllRooms,
+  removeRoomImage,
   setRoomActive,
   updateRoom,
   updateRoomImage,
@@ -253,15 +254,28 @@ export function AdminRooms() {
       // saved — the admin just gets the warning below.
       let imageWarning: string | null = null
       if (editingId && removeImage && !imageFile) {
+        let removed = false
         try {
           await updateRoomImage(editingId, null)
+          removed = true
         } catch {
           imageWarning = 'but the image could not be removed'
+        }
+        // Best-effort: delete the old file from Storage too. Only after
+        // the column was cleared, so a failed column update never leaves
+        // a room pointing at a deleted file. A failed delete never
+        // blocks the room update.
+        if (removed) {
+          await removeRoomImage(editingImage)
         }
       } else if (imageFile) {
         try {
           const url = await uploadRoomImage(saved.id, imageFile)
           await updateRoomImage(saved.id, url)
+          // Best-effort: delete the replaced file from Storage.
+          if (editingId) {
+            await removeRoomImage(editingImage)
+          }
         } catch {
           imageWarning = 'but the image could not be uploaded'
         }
