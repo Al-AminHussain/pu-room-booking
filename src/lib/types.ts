@@ -23,6 +23,10 @@ export interface Room {
   capacity: number
   equipment: string[]
   description: string | null
+  /** Optional photo uploaded by an admin (Supabase Storage public URL).
+   *  Null until migration 004 adds the column; the UI falls back to the
+   *  bundled photo mapping when this is unset. */
+  image_url: string | null
   is_active: boolean
   is_demo: boolean
   created_at: string

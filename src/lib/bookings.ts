@@ -63,14 +63,78 @@ export async function createRoom(input: RoomInput): Promise<Room> {
     .select('*')
     .single()
   if (error) {
-    // 23505 = the room_code unique constraint — another room already
-    // uses this code.
-    if (error.code === '23505') {
+    // 23505 = a unique constraint rejected the insert. Postgres names
+    // the violated constraint/index in the message, so the room-name
+    // index (migration 004) is distinguishable from the room_code
+    // unique constraint.
+    const kind = roomUniqueKind(error)
+    if (kind === 'name') {
+      throw new Error('A room with this name already exists.')
+    }
+    if (kind === 'code') {
       throw new Error('A room with this code already exists.')
     }
     throw userError('createRoom failed:', error, 'Could not add the room. Please try again.')
   }
   return displayRoom(data as Room)
+}
+
+/** Which unique constraint a 23505 error came from, by the constraint /
+ *  index name Postgres reports in the message. Null when the error is
+ *  not a unique violation. */
+function roomUniqueKind(error: { code?: string; message?: string }): 'name' | 'code' | null {
+  if (error.code !== '23505') return null
+  return error.message?.includes(ROOM_NAME_INDEX) ? 'name' : 'code'
+}
+
+/** Unique index on lower(btrim(room_name)) — see migration 004. */
+const ROOM_NAME_INDEX = 'rooms_name_lower_idx'
+
+/** Room photos live in this Supabase Storage bucket (migration 004).
+ *  Uploads are admin-only by policy; reads are public because the
+ *  bucket itself is public. */
+const ROOM_IMAGE_BUCKET = 'room-images'
+
+/** Maximum room photo size: 5 MB. */
+export const ROOM_IMAGE_MAX_BYTES = 5 * 1024 * 1024
+
+export const ROOM_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
+
+function sanitiseRoomImageName(name: string): string {
+  const base = name.split(/[\\/]/).pop() ?? 'room-photo'
+  const cleaned = base.replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/^-+/, '')
+  return cleaned || 'room-photo'
+}
+
+/** Upload a room photo to Supabase Storage and return its public URL.
+ *  Throws on any failure — callers must fail soft (the room itself is
+ *  already created) and tell the admin the image could not be uploaded.
+ *  Requires migration 004 (bucket + image_url column); if the bucket is
+ *  not applied yet this throws and the caller warns instead of breaking
+ *  the room insert. */
+export async function uploadRoomImage(roomId: string, file: File): Promise<string> {
+  const path = `rooms/${roomId}/${Date.now()}-${sanitiseRoomImageName(file.name)}`
+  const { error } = await supabase.storage
+    .from(ROOM_IMAGE_BUCKET)
+    .upload(path, file, { contentType: file.type, upsert: false })
+  if (error) {
+    throw userError('uploadRoomImage failed:', error, 'Could not upload the room image.')
+  }
+  const { data } = supabase.storage.from(ROOM_IMAGE_BUCKET).getPublicUrl(path)
+  return data.publicUrl
+}
+
+/** Admin only: set or clear a room's photo URL. Used after an image
+ *  upload (or removal); the room itself is created/updated first, so a
+ *  failure here never loses the room. Requires migration 004. */
+export async function updateRoomImage(id: string, imageUrl: string | null): Promise<void> {
+  const { error } = await supabase
+    .from('rooms')
+    .update({ image_url: imageUrl })
+    .eq('id', id)
+  if (error) {
+    throw userError('updateRoomImage failed:', error, 'Could not save the room image.')
+  }
 }
 
 export interface RoomUpdate {
@@ -99,6 +163,11 @@ export async function updateRoom(id: string, input: RoomUpdate): Promise<Room> {
     .select('*')
     .single()
   if (error) {
+    // The room code is never changed here, so a 23505 can only be the
+    // room-name index (migration 004).
+    if (roomUniqueKind(error) !== null) {
+      throw new Error('A room with this name already exists.')
+    }
     throw userError('updateRoom failed:', error, 'Could not save the room. Please try again.')
   }
   return displayRoom(data as Room)

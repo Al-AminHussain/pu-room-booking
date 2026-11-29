@@ -1,11 +1,16 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import {
   createRoom,
   fetchAllRooms,
   setRoomActive,
   updateRoom,
+  updateRoomImage,
+  uploadRoomImage,
+  ROOM_IMAGE_MAX_BYTES,
+  ROOM_IMAGE_TYPES,
 } from '../lib/bookings'
 import type { Room, RoomType } from '../lib/types'
+import { cleanCode, cleanRoomName } from '../lib/rooms'
 import { ConfirmModal } from './ConfirmModal'
 
 const TYPE_LABELS: Record<RoomType, string> = {
@@ -64,6 +69,11 @@ export function AdminRooms() {
   const [actingId, setActingId] = useState<string | null>(null)
   const [confirmDeactivate, setConfirmDeactivate] = useState<Room | null>(null)
   const [search, setSearch] = useState('')
+  const [imageFile, setImageFile] = useState<File | null>(null)
+  const [imagePreview, setImagePreview] = useState<string | null>(null)
+  const [removeImage, setRemoveImage] = useState(false)
+  const [editingImage, setEditingImage] = useState<string | null>(null)
+  const [fileKey, setFileKey] = useState(0)
   const formRef = useRef<HTMLDivElement>(null)
   const codeInputRef = useRef<HTMLInputElement>(null)
 
@@ -83,17 +93,67 @@ export function AdminRooms() {
     void load()
   }, [load])
 
+  function resetImageState() {
+    setImagePreview((prev) => {
+      if (prev) URL.revokeObjectURL(prev)
+      return null
+    })
+    setImageFile(null)
+    setRemoveImage(false)
+    setEditingImage(null)
+    // Bump the key so the file input itself is cleared too.
+    setFileKey((k) => k + 1)
+  }
+
   function startEdit(room: Room) {
     setForm(toForm(room))
     setEditingId(room.id)
     setFormError(null)
     setSuccess(null)
+    resetImageState()
+    setEditingImage(room.image_url ?? null)
   }
 
   function cancelEdit() {
     setForm(EMPTY_FORM)
     setEditingId(null)
     setFormError(null)
+    resetImageState()
+  }
+
+  /** Validate a picked photo (JPEG/PNG/WebP, max 5 MB) and preview it. */
+  function onFileChange(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0] ?? null
+    if (!file) {
+      resetImageState()
+      return
+    }
+    if (!ROOM_IMAGE_TYPES.includes(file.type)) {
+      setFormError('The room photo must be a JPEG, PNG or WebP image.')
+      setFileKey((k) => k + 1)
+      return
+    }
+    if (file.size > ROOM_IMAGE_MAX_BYTES) {
+      setFormError('The room photo must be 5 MB or smaller.')
+      setFileKey((k) => k + 1)
+      return
+    }
+    setFormError(null)
+    setRemoveImage(false)
+    setImagePreview((prev) => {
+      if (prev) URL.revokeObjectURL(prev)
+      return URL.createObjectURL(file)
+    })
+    setImageFile(file)
+  }
+
+  function clearImagePick() {
+    setImagePreview((prev) => {
+      if (prev) URL.revokeObjectURL(prev)
+      return null
+    })
+    setImageFile(null)
+    setFileKey((k) => k + 1)
   }
 
   /** Reset the form to Add mode and bring it into view. */
@@ -132,6 +192,32 @@ export function AdminRooms() {
       setFormError('Capacity must be a whole number greater than 0.')
       return
     }
+    // Duplicate guard, checked against the rooms already loaded here.
+    // The live database still carries the old "DEMO - " prefixes in room
+    // codes and names, so both sides are compared raw AND display-cleaned
+    // (case-insensitive, trimmed): adding code "101" or "DEMO-101", or
+    // name "Classroom 101", is blocked because "DEMO - Classroom 101" /
+    // DEMO-101 already exists. The database unique constraints stay as
+    // the backstop for anything that slips past this check.
+    const normCode = cleanCode(code).toLowerCase()
+    const normName = cleanRoomName(name).toLowerCase()
+    if (
+      !editingId &&
+      rooms.some((r) => cleanCode(r.room_code).toLowerCase() === normCode)
+    ) {
+      setFormError('A room with this code already exists.')
+      return
+    }
+    if (
+      rooms.some(
+        (r) =>
+          r.id !== editingId &&
+          cleanRoomName(r.room_name).toLowerCase() === normName,
+      )
+    ) {
+      setFormError('A room with this name already exists.')
+      return
+    }
     const equipment = form.equipment
       .split(',')
       .map((item) => item.trim())
@@ -140,8 +226,9 @@ export function AdminRooms() {
     const floor = form.floor.trim() || null
     setSaving(true)
     try {
+      let saved: Room
       if (editingId) {
-        await updateRoom(editingId, {
+        saved = await updateRoom(editingId, {
           room_name: name,
           room_type: form.room_type,
           capacity,
@@ -149,9 +236,8 @@ export function AdminRooms() {
           floor,
           equipment,
         })
-        setSuccess(`Room ${name} updated.`)
       } else {
-        await createRoom({
+        saved = await createRoom({
           room_code: code,
           room_name: name,
           room_type: form.room_type,
@@ -160,10 +246,34 @@ export function AdminRooms() {
           floor,
           equipment,
         })
-        setSuccess(`Room ${name} added.`)
       }
+      // Optional photo, handled AFTER the room exists so a failed upload
+      // never loses the room. If migration 004 (bucket / image_url
+      // column) is not applied yet, this step fails and the room is still
+      // saved — the admin just gets the warning below.
+      let imageWarning: string | null = null
+      if (editingId && removeImage && !imageFile) {
+        try {
+          await updateRoomImage(editingId, null)
+        } catch {
+          imageWarning = 'but the image could not be removed'
+        }
+      } else if (imageFile) {
+        try {
+          const url = await uploadRoomImage(saved.id, imageFile)
+          await updateRoomImage(saved.id, url)
+        } catch {
+          imageWarning = 'but the image could not be uploaded'
+        }
+      }
+      setSuccess(
+        imageWarning
+          ? `Room ${name} ${editingId ? 'updated' : 'added'}, ${imageWarning}.`
+          : `Room ${name} ${editingId ? 'updated' : 'added'}.`,
+      )
       setForm(EMPTY_FORM)
       setEditingId(null)
+      resetImageState()
       await load()
     } catch (err: unknown) {
       setFormError(err instanceof Error ? err.message : 'Could not save the room.')
@@ -307,6 +417,57 @@ export function AdminRooms() {
                   placeholder="e.g. Projector, Whiteboard"
                   maxLength={500}
                 />
+              </div>
+              <div className="field">
+                <label htmlFor="room-image">Room photo (optional)</label>
+                {editingId && editingImage && !imageFile && !removeImage && (
+                  <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8 }}>
+                    <img
+                      src={editingImage}
+                      alt="Current room photo"
+                      style={{ width: 120, height: 80, objectFit: 'cover', borderRadius: 8 }}
+                    />
+                    <button
+                      type="button"
+                      className="btn btn-outline btn-sm"
+                      onClick={() => setRemoveImage(true)}
+                    >
+                      Remove image
+                    </button>
+                  </div>
+                )}
+                {editingId && removeImage && !imageFile && (
+                  <p className="hint" style={{ marginBottom: 8 }}>
+                    The current photo will be removed when you save.
+                  </p>
+                )}
+                <input
+                  key={fileKey}
+                  id="room-image"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={onFileChange}
+                />
+                <span className="hint">
+                  Optional — JPEG, PNG or WebP, up to 5 MB. If no photo is
+                  added, the usual room photo is used.
+                </span>
+                {imagePreview && (
+                  <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 8 }}>
+                    <img
+                      src={imagePreview}
+                      alt="Chosen room photo preview"
+                      style={{ width: 120, height: 80, objectFit: 'cover', borderRadius: 8 }}
+                    />
+                    <button
+                      type="button"
+                      className="btn btn-outline btn-sm"
+                      onClick={clearImagePick}
+                    >
+                      Clear
+                    </button>
+                  </div>
+                )}
               </div>
               <div style={{ display: 'flex', gap: 8 }}>
                 <button type="submit" className="btn btn-primary" disabled={saving}>

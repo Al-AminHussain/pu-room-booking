@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   fetchAllBookings,
   reviewBooking,
   type AdminBooking,
 } from '../lib/bookings'
 import type { BookingStatus } from '../lib/types'
+import { cleanCode, cleanRoomName } from '../lib/rooms'
 import { fmtDate, fmtTime } from '../lib/format'
 import { StatusBadge } from '../components/StatusBadge'
 import { ConfirmModal } from '../components/ConfirmModal'
@@ -25,6 +26,7 @@ export function Admin() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [filter, setFilter] = useState<Filter>('pending')
+  const [search, setSearch] = useState('')
   const [tab, setTab] = useState<'bookings' | 'rooms'>('bookings')
   const [notes, setNotes] = useState<Record<string, string>>({})
   const [actingId, setActingId] = useState<string | null>(null)
@@ -55,6 +57,37 @@ export function Admin() {
     rejected: bookings.filter((b) => b.status === 'rejected').length,
     cancelled: bookings.filter((b) => b.status === 'cancelled').length,
   }
+
+  /** Search (client-side, over the fetched rows) + pending-first sort.
+   *  The search combines with the status filter: both apply at once.
+   *  Pending requests — the ones still awaiting a decision — always sit
+   *  on top; decided requests go below. Within each group the fetched
+   *  order is kept (Array.sort is stable). In a single-status view every
+   *  row shares the status, so the sort is a no-op there. */
+  const shown = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    const filtered =
+      q === ''
+        ? bookings
+        : bookings.filter((b) => {
+            const roomName = cleanRoomName(b.rooms?.room_name ?? '').toLowerCase()
+            const roomCode = (b.rooms?.room_code ?? '').toLowerCase()
+            const roomCodeClean = cleanCode(b.rooms?.room_code ?? '').toLowerCase()
+            const student = (b.profiles?.full_name ?? '').toLowerCase()
+            const purpose = b.purpose.toLowerCase()
+            return (
+              roomName.includes(q) ||
+              roomCode.includes(q) ||
+              roomCodeClean.includes(q) ||
+              student.includes(q) ||
+              purpose.includes(q)
+            )
+          })
+    return [...filtered].sort(
+      (a, b) =>
+        (a.status === 'pending' ? 0 : 1) - (b.status === 'pending' ? 0 : 1),
+    )
+  }, [bookings, search])
 
   /** Runs only after the admin confirms in the popup. */
   async function onConfirmReview() {
@@ -131,6 +164,18 @@ export function Admin() {
         ))}
       </div>
 
+      <div className="field" style={{ maxWidth: 360 }}>
+        <label htmlFor="admin-request-search">Search requests</label>
+        <input
+          id="admin-request-search"
+          type="search"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search by room, student or purpose"
+          maxLength={100}
+        />
+      </div>
+
       {error && (
         <div className="alert alert-error" role="alert">{error}</div>
       )}
@@ -138,7 +183,10 @@ export function Admin() {
       {!loading && bookings.length === 0 && (
         <div className="empty">No booking requests match this filter.</div>
       )}
-      {!loading && bookings.length > 0 && (
+      {!loading && bookings.length > 0 && shown.length === 0 && (
+        <div className="empty">No booking requests match your search.</div>
+      )}
+      {!loading && shown.length > 0 && (
         <div className="table-wrap">
           <table className="data">
             <thead>
@@ -152,7 +200,7 @@ export function Admin() {
               </tr>
             </thead>
             <tbody>
-              {bookings.map((b) => (
+              {shown.map((b) => (
                 <tr key={b.id}>
                   <td>{b.profiles?.full_name ?? 'Unknown'}</td>
                   <td>{b.rooms?.room_name ?? 'Room'}</td>

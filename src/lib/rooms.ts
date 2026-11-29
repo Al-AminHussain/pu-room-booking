@@ -41,8 +41,15 @@ export function roomSlug(room: Room): string {
   return slug || cleanCode(room.room_code).toLowerCase()
 }
 
+/** A room's photo: an admin-uploaded image wins when set, otherwise the
+ *  bundled photo for the room code, otherwise a generic photo for the
+ *  room type. */
 export function roomImage(room: Room): string {
-  return BY_CODE[cleanCode(room.room_code)] ?? BY_TYPE[room.room_type]
+  return (
+    room.image_url ??
+    BY_CODE[cleanCode(room.room_code)] ??
+    BY_TYPE[room.room_type]
+  )
 }
 
 export const HERO_IMAGE = '/images/hero.jpg'
