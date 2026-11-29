@@ -159,7 +159,7 @@ export function RoomDetail() {
               src={roomImage(room)}
               alt={`${shown.room_name} interior`}
               width={1920}
-              height={1280}
+              height={1080}
               loading="eager"
               fetchPriority="high"
             />

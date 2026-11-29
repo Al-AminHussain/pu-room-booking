@@ -28,7 +28,7 @@ export function Landing() {
       <section className="hero">
         <div className="container hero-inner">
           <div>
-            <h1>Book a room with Roomora26</h1>
+            <h1>Book a room with Roompilot</h1>
             <p>
               Browse classrooms, labs and seminar rooms, check a date and
               time, and send a booking request. An administrator reviews every

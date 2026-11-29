@@ -1,6 +1,6 @@
 @import url('https://fonts.googleapis.com/css2?family=Lexend:wght@500;600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap');
 
-/* Roomora26 — design tokens + components.
+/* Roompilot — design tokens + components.
    UI/UX Pro Max: Research Lab / University Department palette
    (institutional navy + research amber), Corporate Trust pairing
    (Lexend headings + Source Sans 3 body), Minimalism & Swiss Style.
@@ -231,6 +231,24 @@ button {
   padding-left: 16px;
   border-left: 1px solid var(--border);
 }
+/* Buttons inside the nav keep their button colours. The generic
+   .main-nav a rule (dark text) is more specific than .btn-primary, so
+   without these the Register button renders dark text on the navy
+   background — and its hover would turn light grey instead of blue. */
+.main-nav a.btn-primary {
+  color: #fff;
+}
+.main-nav a.btn-primary:hover,
+.main-nav a.btn-primary:focus-visible {
+  background: var(--blue);
+  color: #fff;
+}
+.main-nav a.btn-outline:hover,
+.main-nav a.btn-outline:focus-visible {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: #fff;
+}
 
 /* Hero — compact and balanced: content defines the height, the heading
    sits near the top, and the photo is a proper landscape image. */
@@ -456,11 +474,12 @@ button {
   font-size: 13px;
 }
 
-/* Room detail — two-column on desktop: the photo is a balanced landscape
-   frame next to the booking form, never a giant full-width image. */
+/* Room detail — two-column on desktop: the photo column is wider than
+   the form column (58/42) and the photo is a short landscape frame,
+   never a tall narrow image. */
 .detail-grid {
   display: grid;
-  grid-template-columns: 1.05fr 0.95fr;
+  grid-template-columns: 58fr 42fr;
   gap: 32px;
   align-items: start;
   margin-top: 16px;
@@ -479,7 +498,8 @@ button {
 .detail-photo img {
   display: block;
   width: 100%;
-  aspect-ratio: 16 / 10;
+  aspect-ratio: 16 / 9;
+  max-height: 400px;
   object-fit: cover;
   transition: transform 0.4s ease;
 }

@@ -2,18 +2,19 @@ import { useState } from 'react'
 import { Link, NavLink, Outlet } from 'react-router'
 import { useAuth } from '../lib/auth'
 
-/** Generic graduation-cap mark — no university crest. */
-function CapMark() {
+/** Simple icon-only room mark — a door outline. No letters, no text. */
+function RoomMark() {
   return (
     <svg className="brand-mark" viewBox="0 0 48 48" aria-hidden="true">
       <rect width="48" height="48" rx="10" fill="#1e3a5f" />
-      <path d="M24 11 6 19l18 8 18-8-18-8z" fill="#fff" />
       <path
-        d="M14 23.5V31c0 2.8 4.5 5 10 5s10-2.2 10-5v-7.5l-10 4.5-10-4.5z"
-        fill="#dbe7f3"
+        d="M16 38V18a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v20"
+        fill="none"
+        stroke="#fff"
+        strokeWidth="3"
+        strokeLinecap="round"
       />
-      <path d="M40 22v9" stroke="#d97706" strokeWidth="2" strokeLinecap="round" />
-      <circle cx="40" cy="34" r="2" fill="#d97706" />
+      <circle cx="29" cy="27" r="2" fill="#d97706" />
     </svg>
   )
 }
@@ -26,8 +27,8 @@ export function Header() {
     <header className="site-header">
       <div className="container">
         <Link to="/" className="brand" onClick={closeMenu}>
-          <CapMark />
-          <span className="brand-text">Roomora26</span>
+          <RoomMark />
+          <span className="brand-text">Roompilot</span>
         </Link>
         <button
           type="button"
