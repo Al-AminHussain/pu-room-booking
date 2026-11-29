@@ -876,6 +876,21 @@ table.data th {
     grid-template-columns: 1fr;
     gap: 24px;
   }
+  /* Detail photo: show the whole photo on narrow screens. The source
+     images are 3:2, and the desktop 16/9 cover frame crops ~16% off
+     the top and bottom of every photo — on a phone that reads as the
+     photo being cut off. */
+  .detail-photo img {
+    aspect-ratio: auto;
+    max-height: none;
+    height: auto;
+    object-fit: contain;
+  }
+  /* No hover zoom on narrow screens — a tap sticks the zoom and
+     crops the photo a little more. */
+  .detail-photo:hover img {
+    transform: none;
+  }
   /* Header: brand + toggle on the first row with breathing room, the
      menu slides open below — nothing touches. */
   .site-header .container {
