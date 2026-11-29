@@ -252,20 +252,22 @@ export function RoomDetail() {
             )}
           </div>
 
-          <div className="card reveal" style={{ marginTop: 16 }}>
-            <h2>Booked times {date ? `on ${fmtDate(`${date}T12:00:00+06:00`)}` : ''}</h2>
-            {!date && <p className="meta" style={{ color: 'var(--muted)' }}>Choose a date to see booked times.</p>}
-            {date && dayLoading && <p className="loading">Checking…</p>}
-            {date && !dayLoading && dayBookings.length === 0 && (
-              <p>No approved or pending bookings for this date yet.</p>
-            )}
-            {date && !dayLoading && dayBookings.map((b, i) => (
-              <div key={i} className="booked-slot">
-                <span>{fmtTime(b.start_at)} – {fmtTime(b.end_at)}</span>
-                <StatusBadge status={b.status} />
-              </div>
-            ))}
-          </div>
+          {user && (
+            <div className="card reveal" style={{ marginTop: 16 }}>
+              <h2>Booked times {date ? `on ${fmtDate(`${date}T12:00:00+06:00`)}` : ''}</h2>
+              {!date && <p className="meta" style={{ color: 'var(--muted)' }}>Choose a date to see booked times.</p>}
+              {date && dayLoading && <p className="loading">Checking…</p>}
+              {date && !dayLoading && dayBookings.length === 0 && (
+                <p>No approved or pending bookings for this date yet.</p>
+              )}
+              {date && !dayLoading && dayBookings.map((b, i) => (
+                <div key={i} className="booked-slot">
+                  <span>{fmtTime(b.start_at)} – {fmtTime(b.end_at)}</span>
+                  <StatusBadge status={b.status} />
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>

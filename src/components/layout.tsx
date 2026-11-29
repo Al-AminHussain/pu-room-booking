@@ -2,23 +2,6 @@ import { useState } from 'react'
 import { Link, NavLink, Outlet } from 'react-router'
 import { useAuth } from '../lib/auth'
 
-/** Simple icon-only room mark — a door outline. No letters, no text. */
-function RoomMark() {
-  return (
-    <svg className="brand-mark" viewBox="0 0 48 48" aria-hidden="true">
-      <rect width="48" height="48" rx="10" fill="#1e3a5f" />
-      <path
-        d="M16 38V18a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v20"
-        fill="none"
-        stroke="#fff"
-        strokeWidth="3"
-        strokeLinecap="round"
-      />
-      <circle cx="29" cy="27" r="2" fill="#d97706" />
-    </svg>
-  )
-}
-
 export function Header() {
   const { user, profile, signOut } = useAuth()
   const [menuOpen, setMenuOpen] = useState(false)
@@ -27,7 +10,7 @@ export function Header() {
     <header className="site-header">
       <div className="container">
         <Link to="/" className="brand" onClick={closeMenu}>
-          <RoomMark />
+          <img src="/logo.png" alt="Roompilot logo" className="brand-mark" />
           <span className="brand-text">Roompilot</span>
         </Link>
         <button

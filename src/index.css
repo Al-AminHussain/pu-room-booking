@@ -186,10 +186,12 @@ button {
   margin-right: auto;
 }
 .brand-mark {
-  width: 40px;
   height: 40px;
+  width: auto;
   flex-shrink: 0;
   display: block;
+  border-radius: 10px;
+  object-fit: contain;
 }
 .brand-text {
   font-family: var(--display);
