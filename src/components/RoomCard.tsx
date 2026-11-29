@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import type { Room } from '../lib/types'
-import { roomImage } from '../lib/rooms'
+import { displayRoom, roomImage } from '../lib/rooms'
 
 const TYPE_LABELS: Record<Room['room_type'], string> = {
   classroom: 'Classroom',
@@ -15,8 +15,9 @@ export function RoomCard({
   room: Room
   eager?: boolean
 }) {
-  const shownEquipment = room.equipment.slice(0, 3)
-  const extra = room.equipment.length - shownEquipment.length
+  const shown = displayRoom(room)
+  const shownEquipment = shown.equipment.slice(0, 3)
+  const extra = shown.equipment.length - shownEquipment.length
   return (
     <article className="card room-card">
       <Link
@@ -35,7 +36,7 @@ export function RoomCard({
         />
       </Link>
       <div className="room-card-body">
-        <h3>{room.room_name}</h3>
+        <h3>{shown.room_name}</h3>
         <p className="meta">
           {TYPE_LABELS[room.room_type]} · Capacity {room.capacity}
         </p>
@@ -46,9 +47,6 @@ export function RoomCard({
             ))}
             {extra > 0 && <span className="chip">+{extra} more</span>}
           </div>
-        </div>
-        <div className="chip-row">
-          {room.is_demo && <span className="badge badge-demo">Demo data</span>}
         </div>
         <div>
           <Link to={`/rooms/${room.id}`} className="btn btn-primary btn-sm">

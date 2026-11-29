@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link, NavLink, Outlet } from 'react-router'
 import { useAuth } from '../lib/auth'
 
@@ -19,17 +20,30 @@ function CapMark() {
 
 export function Header() {
   const { user, profile, signOut } = useAuth()
+  const [menuOpen, setMenuOpen] = useState(false)
+  const closeMenu = () => setMenuOpen(false)
   return (
     <header className="site-header">
       <div className="container">
-        <Link to="/" className="brand">
+        <Link to="/" className="brand" onClick={closeMenu}>
           <CapMark />
           <span className="brand-text">University Room Booking System</span>
         </Link>
-        <nav className="main-nav" aria-label="Main">
-          <NavLink to="/rooms">Rooms</NavLink>
-          {user && <NavLink to="/my-bookings">My Bookings</NavLink>}
-          {profile?.role === 'admin' && <NavLink to="/admin">Admin</NavLink>}
+        <button
+          type="button"
+          className="nav-toggle"
+          aria-expanded={menuOpen}
+          aria-controls="main-nav"
+          aria-label="Menu"
+          onClick={() => setMenuOpen((open) => !open)}
+        >
+          <span className="bar" aria-hidden="true" />
+          <span className="visually-hidden">Menu</span>
+        </button>
+        <nav id="main-nav" className={menuOpen ? 'main-nav open' : 'main-nav'} aria-label="Main">
+          <NavLink to="/rooms" onClick={closeMenu}>Rooms</NavLink>
+          {user && <NavLink to="/my-bookings" onClick={closeMenu}>My Bookings</NavLink>}
+          {profile?.role === 'admin' && <NavLink to="/admin" onClick={closeMenu}>Admin</NavLink>}
         </nav>
         <div className="header-user">
           {user && profile ? (
@@ -62,7 +76,7 @@ export function Footer() {
           Student-built hackathon prototype. This is not an official university
           service.
         </p>
-        <p>Built by Alamin for Web Fusion 2026.</p>
+        <p>Built by Team Syntax_Error for Web Fusion 2026.</p>
       </div>
     </footer>
   )

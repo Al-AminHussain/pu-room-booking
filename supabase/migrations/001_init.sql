@@ -61,7 +61,7 @@ create trigger profiles_prevent_role_change
   for each row execute function public.prevent_role_change();
 
 -- ---------------------------------------------------------------------------
--- rooms: university room inventory (demo records until verified)
+-- rooms: university room inventory (sample records until verified)
 -- ---------------------------------------------------------------------------
 
 create table if not exists public.rooms (

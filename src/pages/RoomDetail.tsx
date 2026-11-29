@@ -11,7 +11,7 @@ import {
 import type { Room } from '../lib/types'
 import { fmtDate, fmtTime, todayDhaka } from '../lib/format'
 import { StatusBadge } from '../components/StatusBadge'
-import { roomImage } from '../lib/rooms'
+import { displayRoom, roomImage } from '../lib/rooms'
 
 const TYPE_LABELS: Record<Room['room_type'], string> = {
   classroom: 'Classroom',
@@ -130,10 +130,11 @@ export function RoomDetail() {
   }
 
   if (success) {
+    const shown = displayRoom(room)
     return (
       <div className="page container">
         <div className="alert alert-success" role="status">
-          Request sent. {room.room_name} on {fmtDate(`${date}T12:00:00+06:00`)}, {start} – {end} is now
+          Request sent. {shown.room_name} on {fmtDate(`${date}T12:00:00+06:00`)}, {start} – {end} is now
           pending review.
         </div>
         <p>
@@ -146,32 +147,32 @@ export function RoomDetail() {
     )
   }
 
+  const shown = displayRoom(room)
   return (
     <div className="page container">
       <Link to="/rooms">← Back to rooms</Link>
       <div className="detail-photo">
         <img
           src={roomImage(room)}
-          alt={`${room.room_name} interior`}
+          alt={`${shown.room_name} interior`}
           width={1920}
           height={1280}
           loading="eager"
           fetchPriority="high"
         />
       </div>
-      <h1>{room.room_name}</h1>
+      <h1>{shown.room_name}</h1>
       <p className="meta" style={{ color: 'var(--muted)' }}>
         {TYPE_LABELS[room.room_type]} · Capacity {room.capacity}
         {room.building ? ` · ${room.building}` : ''}
         {room.floor ? `, Floor ${room.floor}` : ''}
       </p>
       <div className="chip-row" style={{ marginBottom: 16 }}>
-        {room.equipment.map((item) => (
+        {shown.equipment.map((item) => (
           <span key={item} className="chip">{item}</span>
         ))}
-        {room.is_demo && <span className="badge badge-demo">Demo data</span>}
       </div>
-      {room.description && <p>{room.description}</p>}
+      {shown.description && <p>{shown.description}</p>}
 
       <div className="card" style={{ marginTop: 24 }}>
         <h2>Request this room</h2>

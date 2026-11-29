@@ -1,17 +1,20 @@
 import type { Room } from './types'
 
-/** Local room photographs, bundled with the app (no external URLs). */
+/** Local room photographs, bundled with the app (no external URLs).
+ *  Keys are clean room codes. The live database still carries the old
+ *  "DEMO-" code prefix, so the lookup strips it first — both the old
+ *  codes and a fresh clean seed map to the right photo. */
 const BY_CODE: Record<string, string> = {
-  'DEMO-101': '/images/rooms/classroom-101.jpg',
-  'DEMO-102': '/images/rooms/classroom-102.jpg',
-  'DEMO-201': '/images/rooms/classroom-201.jpg',
-  'DEMO-202': '/images/rooms/classroom-202.jpg',
-  'DEMO-301': '/images/rooms/classroom-301.jpg',
-  'DEMO-SEM-A': '/images/rooms/seminar-a.jpg',
-  'DEMO-SEM-B': '/images/rooms/seminar-b.jpg',
-  'DEMO-LAB-1': '/images/rooms/computer-lab-1.jpg',
-  'DEMO-LAB-2': '/images/rooms/computer-lab-2.jpg',
-  'DEMO-SCI-1': '/images/rooms/science-lab-1.jpg',
+  '101': '/images/rooms/classroom-101.jpg',
+  '102': '/images/rooms/classroom-102.jpg',
+  '201': '/images/rooms/classroom-201.jpg',
+  '202': '/images/rooms/classroom-202.jpg',
+  '301': '/images/rooms/classroom-301.jpg',
+  'SEM-A': '/images/rooms/seminar-a.jpg',
+  'SEM-B': '/images/rooms/seminar-b.jpg',
+  'LAB-1': '/images/rooms/computer-lab-1.jpg',
+  'LAB-2': '/images/rooms/computer-lab-2.jpg',
+  'SCI-1': '/images/rooms/science-lab-1.jpg',
 }
 
 const BY_TYPE: Record<Room['room_type'], string> = {
@@ -20,8 +23,45 @@ const BY_TYPE: Record<Room['room_type'], string> = {
   seminar_room: '/images/rooms/seminar-a.jpg',
 }
 
+function cleanCode(code: string): string {
+  return code.replace(/^DEMO-/i, '').trim()
+}
+
 export function roomImage(room: Room): string {
-  return BY_CODE[room.room_code] ?? BY_TYPE[room.room_type]
+  return BY_CODE[cleanCode(room.room_code)] ?? BY_TYPE[room.room_type]
 }
 
 export const HERO_IMAGE = '/images/hero.jpg'
+
+/** The live database still stores the old "DEMO - ..." room names and
+ *  "(demo)" equipment labels. Strip them at display time so the site
+ *  never shows them; the database itself is untouched. */
+export function cleanRoomName(name: string): string {
+  return name
+    .replace(/^\s*demo\s*[-–—:.]?\s*/i, '')
+    .replace(/\s*\(demo\)\s*/gi, ' ')
+    .replace(/\s{2,}/g, ' ')
+    .trim()
+}
+
+export function cleanEquipment(item: string): string {
+  return item
+    .replace(/\s*\(demo\)\s*/gi, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim()
+}
+
+export function cleanDescription(desc: string | null | undefined): string | null {
+  if (!desc) return null
+  if (/demo/i.test(desc)) return null
+  return desc
+}
+
+export function displayRoom(room: Room): Room {
+  return {
+    ...room,
+    room_name: cleanRoomName(room.room_name),
+    equipment: room.equipment.map(cleanEquipment),
+    description: cleanDescription(room.description),
+  }
+}

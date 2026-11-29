@@ -31,9 +31,9 @@ Admins review the requests and approve or reject them.
 - Students cannot open admin pages or approve bookings
 - Roles cannot be changed from inside the app
 
-## Demo data
+## Sample data
 
-The rooms in the system are demo data for testing (`DEMO` codes). Room
-names, capacities and equipment are not verified university inventory.
+The rooms in the system are sample records for testing. Room names,
+capacities and equipment are not verified university inventory.
 
-Built by Alamin for Web Fusion 2026.
+Built by Team Syntax_Error for Web Fusion 2026.

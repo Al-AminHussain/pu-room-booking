@@ -91,10 +91,6 @@ export function Landing() {
           <p style={{ marginTop: 16 }}>
             <Link to="/rooms" className="btn btn-outline">See all rooms</Link>
           </p>
-          <p style={{ color: 'var(--muted)', fontSize: 14 }}>
-            Room inventory shown here is demo data until the university confirms
-            real room names and facilities.
-          </p>
         </section>
       </div>
     </>

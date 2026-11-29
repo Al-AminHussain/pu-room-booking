@@ -1,6 +1,7 @@
 import { supabase } from './supabase'
 import type { Booking, BookingStatus, Room } from './types'
 import { toDhakaISO, nextDay } from './format'
+import { cleanRoomName, displayRoom } from './rooms'
 
 export const CONFLICT_MESSAGE =
   'This room is already requested or approved for part of the selected time. Please choose another time or room.'
@@ -19,7 +20,7 @@ export async function fetchRooms(): Promise<Room[]> {
     .eq('is_active', true)
     .order('room_name')
   if (error) throw userError('fetchRooms failed:', error, 'Could not load rooms.')
-  return (data ?? []) as Room[]
+  return ((data ?? []) as Room[]).map(displayRoom)
 }
 
 export async function fetchRoom(id: string): Promise<Room | null> {
@@ -29,7 +30,8 @@ export async function fetchRoom(id: string): Promise<Room | null> {
     .eq('id', id)
     .maybeSingle()
   if (error) throw userError('fetchRoom failed:', error, 'Could not load this room.')
-  return (data as Room | null) ?? null
+  const room = (data as Room | null) ?? null
+  return room ? displayRoom(room) : null
 }
 
 export interface DayBooking {
@@ -109,7 +111,10 @@ export async function fetchMyBookings(userId: string): Promise<MyBooking[]> {
   if (error) {
     throw userError('fetchMyBookings failed:', error, 'Could not load your bookings.')
   }
-  return (data ?? []) as MyBooking[]
+  return ((data ?? []) as MyBooking[]).map((b) => ({
+    ...b,
+    rooms: b.rooms ? { ...b.rooms, room_name: cleanRoomName(b.rooms.room_name) } : null,
+  }))
 }
 
 export async function cancelBooking(id: string): Promise<void> {
@@ -141,7 +146,10 @@ export async function fetchAllBookings(
   if (error) {
     throw userError('fetchAllBookings failed:', error, 'Could not load booking requests.')
   }
-  return (data ?? []) as AdminBooking[]
+  return ((data ?? []) as AdminBooking[]).map((b) => ({
+    ...b,
+    rooms: b.rooms ? { ...b.rooms, room_name: cleanRoomName(b.rooms.room_name) } : null,
+  }))
 }
 
 export async function reviewBooking(
