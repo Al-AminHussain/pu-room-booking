@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '../lib/auth'
 import { cancelBooking, fetchMyBookings, type MyBooking } from '../lib/bookings'
+import { cleanCode } from '../lib/rooms'
 import { fmtDate, fmtTime } from '../lib/format'
 import { StatusBadge } from '../components/StatusBadge'
 import { ConfirmModal } from '../components/ConfirmModal'
@@ -11,6 +12,7 @@ export function MyBookings() {
   const [bookings, setBookings] = useState<MyBooking[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [query, setQuery] = useState('')
   const [cancellingId, setCancellingId] = useState<string | null>(null)
   const [cancelTarget, setCancelTarget] = useState<MyBooking | null>(null)
 
@@ -30,6 +32,25 @@ export function MyBookings() {
   useEffect(() => {
     void load()
   }, [load])
+
+  /** Client-side search over the already-fetched bookings: room name or
+   *  code (raw and display-cleaned — the live DB still carries the old
+   *  "DEMO-" prefixes), purpose, or status text. */
+  const shown = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    if (q === '') return bookings
+    return bookings.filter((b) => {
+      const roomName = (b.rooms?.room_name ?? '').toLowerCase()
+      const roomCode = b.rooms?.room_code ?? ''
+      return (
+        roomName.includes(q) ||
+        roomCode.toLowerCase().includes(q) ||
+        cleanCode(roomCode).toLowerCase().includes(q) ||
+        b.purpose.toLowerCase().includes(q) ||
+        b.status.toLowerCase().includes(q)
+      )
+    })
+  }, [bookings, query])
 
   /** Runs only after the student confirms in the popup. */
   async function onConfirmCancel() {
@@ -59,8 +80,24 @@ export function MyBookings() {
           No bookings yet. <Link to="/rooms">Browse rooms</Link> to make a request.
         </div>
       )}
+      {!loading && !error && bookings.length > 0 && (
+        <div className="field" style={{ marginBottom: 16 }}>
+          <label htmlFor="my-bookings-search">Search bookings</label>
+          <input
+            id="my-bookings-search"
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search by room, purpose or status"
+            maxLength={100}
+          />
+        </div>
+      )}
+      {!loading && !error && bookings.length > 0 && shown.length === 0 && (
+        <div className="empty">No bookings match your search.</div>
+      )}
       <div className="grid" style={{ gap: 12 }}>
-        {bookings.map((b) => (
+        {shown.map((b) => (
           <article key={b.id} className="card">
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
               <h3 style={{ margin: 0 }}>{b.rooms?.room_name ?? 'Room'}</h3>
