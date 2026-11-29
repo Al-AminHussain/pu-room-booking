@@ -176,6 +176,20 @@ export function RoomDetail() {
   return (
     <div className="page container">
       <Link to="/rooms" className="btn btn-outline btn-sm back-btn">← Back to rooms</Link>
+      <div className="detail-head">
+        <h1>{shown.room_name}</h1>
+        <p className="meta" style={{ color: 'var(--muted)' }}>
+          {TYPE_LABELS[room.room_type]} · Capacity {room.capacity}
+          {room.building ? ` · ${room.building}` : ''}
+          {room.floor ? `, Floor ${room.floor}` : ''}
+        </p>
+        <div className="chip-row">
+          {shown.equipment.map((item) => (
+            <span key={item} className="chip">{item}</span>
+          ))}
+        </div>
+        {shown.description && <p>{shown.description}</p>}
+      </div>
       <div className="detail-grid">
         <div className="detail-side">
           <div className="detail-photo">
@@ -188,18 +202,6 @@ export function RoomDetail() {
               fetchPriority="high"
             />
           </div>
-          <h1>{shown.room_name}</h1>
-          <p className="meta" style={{ color: 'var(--muted)' }}>
-            {TYPE_LABELS[room.room_type]} · Capacity {room.capacity}
-            {room.building ? ` · ${room.building}` : ''}
-            {room.floor ? `, Floor ${room.floor}` : ''}
-          </p>
-          <div className="chip-row" style={{ marginBottom: 16 }}>
-            {shown.equipment.map((item) => (
-              <span key={item} className="chip">{item}</span>
-            ))}
-          </div>
-          {shown.description && <p>{shown.description}</p>}
         </div>
         <div>
           <div className="card reveal">

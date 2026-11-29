@@ -499,6 +499,18 @@ button {
   font-size: 13px;
 }
 
+/* Room detail heading — full width above the grid, so the title, meta
+   and chips can never scroll underneath the sticky photo. */
+.detail-head {
+  margin-top: 12px;
+}
+.detail-head .chip-row {
+  margin-bottom: 8px;
+}
+.detail-head p:last-child {
+  margin-bottom: 0;
+}
+
 /* Room detail — two-column on desktop: the photo column is wider than
    the form column (58/42) and the photo is a short landscape frame,
    never a tall narrow image. */
@@ -530,8 +542,10 @@ button {
    form is just a login button), so it had zero room to travel and
    scrolled 1:1 with the page. Instead the left column stretches to
    the full row height and only the photo sticks inside it, so the
-   photo always has room to travel. Mobile stays single-column with
-   no sticking. */
+   photo always has room to travel. The title, meta and chips live
+   in a full-width header above the grid (see .detail-head), so they
+   can never scroll up underneath the pinned photo. Mobile stays
+   single-column with no sticking. */
 @media (min-width: 961px) {
   .detail-side {
     align-self: stretch;
