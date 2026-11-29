@@ -39,15 +39,3 @@ export function todayDhaka(): string {
     day: '2-digit',
   }).format(new Date())
 }
-
-/** "2026-12-02" -> "2026-12-03" (for day-range queries). */
-export function nextDay(date: string): string {
-  const d = new Date(`${date}T12:00:00+06:00`)
-  d.setDate(d.getDate() + 1)
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: TZ,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(d)
-}

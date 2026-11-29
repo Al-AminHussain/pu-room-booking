@@ -1,16 +1,15 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useAuth } from '../lib/auth'
 import {
   CONFLICT_MESSAGE,
   createBooking,
-  fetchDayBookings,
+  fetchMyRoomBookings,
   fetchRoomByRef,
-  type DayBooking,
+  type MyRoomBooking,
 } from '../lib/bookings'
 import type { Room } from '../lib/types'
-import { fmtDate, fmtTime, todayDhaka } from '../lib/format'
-import { StatusBadge } from '../components/StatusBadge'
+import { fmtDate, toDhakaISO, todayDhaka } from '../lib/format'
 import { displayRoom, roomImage } from '../lib/rooms'
 
 const TYPE_LABELS: Record<Room['room_type'], string> = {
@@ -30,8 +29,7 @@ export function RoomDetail() {
   const [start, setStart] = useState('09:00')
   const [end, setEnd] = useState('11:00')
   const [purpose, setPurpose] = useState('')
-  const [dayBookings, setDayBookings] = useState<DayBooking[]>([])
-  const [dayLoading, setDayLoading] = useState(false)
+  const [myBookings, setMyBookings] = useState<MyRoomBooking[]>([])
   const [submitting, setSubmitting] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
   const [success, setSuccess] = useState(false)
@@ -54,30 +52,49 @@ export function RoomDetail() {
     }
   }, [id])
 
-  // Booked times are looked up by the resolved room id, not the URL
-  // reference (which may be a name slug, not the id).
+  // The signed-in user's own active bookings for this room. Used only
+  // for the proactive duplicate warning below — the database exclusion
+  // constraint still makes the final decision at submission time.
   const roomId = room?.id
+  const userId = user?.id
   useEffect(() => {
-    if (!roomId || !date) {
-      setDayBookings([])
+    if (!roomId || !userId) {
+      setMyBookings([])
       return
     }
     let alive = true
-    setDayLoading(true)
-    fetchDayBookings(roomId, date)
+    fetchMyRoomBookings(roomId, userId)
       .then((list) => {
-        if (alive) setDayBookings(list)
+        if (alive) setMyBookings(list)
       })
       .catch(() => {
-        if (alive) setDayBookings([])
-      })
-      .finally(() => {
-        if (alive) setDayLoading(false)
+        // Advisory lookup failed: fail open and let the database decide.
+        if (alive) setMyBookings([])
       })
     return () => {
       alive = false
     }
-  }, [roomId, date])
+  }, [roomId, userId])
+
+  // Half-open overlap: an existing booking blocks the selected time when
+  // the intervals share any instant; back-to-back times do not conflict.
+  const duplicate = useMemo(() => {
+    if (!user || !date || end <= start) return null
+    const selStart = Date.parse(toDhakaISO(date, start))
+    const selEnd = Date.parse(toDhakaISO(date, end))
+    for (const b of myBookings) {
+      if (selStart < Date.parse(b.end_at) && selEnd > Date.parse(b.start_at)) {
+        return b
+      }
+    }
+    return null
+  }, [user, date, start, end, myBookings])
+
+  const duplicateMessage = duplicate
+    ? duplicate.status === 'approved'
+      ? 'You already have an approved booking for this room at this time.'
+      : 'You already have a pending request for this room at this time.'
+    : null
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
@@ -93,6 +110,10 @@ export function RoomDetail() {
     }
     if (end <= start) {
       setFormError('The end time must be later than the start time.')
+      return
+    }
+    if (duplicateMessage) {
+      setFormError(duplicateMessage)
       return
     }
     setSubmitting(true)
@@ -156,7 +177,7 @@ export function RoomDetail() {
     <div className="page container">
       <Link to="/rooms" className="btn btn-outline btn-sm back-btn">← Back to rooms</Link>
       <div className="detail-grid">
-        <div>
+        <div className="detail-side">
           <div className="detail-photo">
             <img
               src={roomImage(room)}
@@ -196,6 +217,9 @@ export function RoomDetail() {
               <form className="form" onSubmit={onSubmit}>
                 {formError && (
                   <div className="alert alert-error" role="alert">{formError}</div>
+                )}
+                {duplicateMessage && !formError && (
+                  <div className="alert alert-error" role="alert">{duplicateMessage}</div>
                 )}
                 <div className="field">
                   <label htmlFor="date">Date</label>
@@ -242,7 +266,11 @@ export function RoomDetail() {
                   />
                 </div>
                 <div>
-                  <button type="submit" className="btn btn-primary" disabled={submitting}>
+                  <button
+                    type="submit"
+                    className="btn btn-primary"
+                    disabled={submitting || !!duplicate}
+                  >
                     {submitting ? 'Sending…' : 'Submit booking request'}
                   </button>
                 </div>
@@ -267,23 +295,6 @@ export function RoomDetail() {
               ))}
             </ul>
           </div>
-
-          {user && (
-            <div className="card reveal" style={{ marginTop: 16 }}>
-              <h2>Booked times {date ? `on ${fmtDate(`${date}T12:00:00+06:00`)}` : ''}</h2>
-              {!date && <p className="meta" style={{ color: 'var(--muted)' }}>Choose a date to see booked times.</p>}
-              {date && dayLoading && <p className="loading">Checking…</p>}
-              {date && !dayLoading && dayBookings.length === 0 && (
-                <p>No approved or pending bookings for this date yet.</p>
-              )}
-              {date && !dayLoading && dayBookings.map((b, i) => (
-                <div key={i} className="booked-slot">
-                  <span>{fmtTime(b.start_at)} – {fmtTime(b.end_at)}</span>
-                  <StatusBadge status={b.status} />
-                </div>
-              ))}
-            </div>
-          )}
         </div>
       </div>
     </div>

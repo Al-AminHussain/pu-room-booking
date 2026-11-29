@@ -1,6 +1,6 @@
 import { supabase } from './supabase'
 import type { Booking, BookingStatus, Room } from './types'
-import { toDhakaISO, nextDay } from './format'
+import { toDhakaISO } from './format'
 import { cleanRoomName, cleanCode, displayRoom, roomSlug } from './rooms'
 
 export const CONFLICT_MESSAGE =
@@ -56,32 +56,34 @@ export async function fetchRoomByRef(ref: string): Promise<Room | null> {
   )
 }
 
-export interface DayBooking {
+export interface MyRoomBooking {
   start_at: string
   end_at: string
   status: BookingStatus
 }
 
-/** Active bookings for one room on one date (advisory only; the database
- *  makes the final decision at submission time). */
-export async function fetchDayBookings(
+/** The signed-in user's own active bookings for one room (pending or
+ *  approved). Advisory only — the database exclusion constraint makes
+ *  the final decision at submission time. */
+export async function fetchMyRoomBookings(
   roomId: string,
-  date: string,
-): Promise<DayBooking[]> {
-  const dayStart = `${date}T00:00:00+06:00`
-  const dayEnd = `${nextDay(date)}T00:00:00+06:00`
+  userId: string,
+): Promise<MyRoomBooking[]> {
   const { data, error } = await supabase
     .from('bookings')
     .select('start_at, end_at, status')
     .eq('room_id', roomId)
+    .eq('user_id', userId)
     .in('status', ['pending', 'approved'])
-    .lt('start_at', dayEnd)
-    .gt('end_at', dayStart)
     .order('start_at')
   if (error) {
-    throw userError('fetchDayBookings failed:', error, 'Could not load booked times.')
+    throw userError(
+      'fetchMyRoomBookings failed:',
+      error,
+      'Could not load your bookings for this room.',
+    )
   }
-  return (data ?? []) as DayBooking[]
+  return (data ?? []) as MyRoomBooking[]
 }
 
 export async function createBooking(input: {

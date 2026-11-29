@@ -520,6 +520,18 @@ button {
   background: var(--muted-bg);
   margin: 0 0 20px;
 }
+
+/* Desktop only (two-column layout): the left column sticks while the
+   booking form scrolls, so the room photo comes down along with the
+   page. The grid item is start-aligned inside the taller row, so it
+   has room to travel; the header is not sticky, so a small top
+   offset is enough. Mobile stays single-column with no sticking. */
+@media (min-width: 961px) {
+  .detail-side {
+    position: sticky;
+    top: 16px;
+  }
+}
 .detail-photo img {
   display: block;
   width: 100%;
