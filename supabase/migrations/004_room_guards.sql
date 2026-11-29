@@ -37,3 +37,19 @@ create policy "Room images: admin upload" on storage.objects
     bucket_id = 'room-images'
     and public.is_admin()
   );
+
+-- (5) Let signed-in users see the bucket list (storage.buckets has RLS
+-- with no SELECT policy by default, so without this the Storage API
+-- reports "Bucket not found" even though the bucket exists — found
+-- 2026-11-30 while testing uploads). Authenticated only; anon users
+-- never need to list buckets (public photo URLs work without it).
+create policy "Room images: list buckets" on storage.buckets
+  for select to authenticated using (true);
+
+-- NOTE (2026-11-30): uploads must use upsert:false. upsert:true makes
+-- the storage server run INSERT ... ON CONFLICT DO UPDATE, which needs
+-- an UPDATE policy on storage.objects as well — there is none by design,
+-- so upsert uploads fail with a misleading "row-level security policy"
+-- error even for admins. The app (src/lib/bookings.ts) already uploads
+-- with upsert:false and unique timestamped paths, so conflicts cannot
+-- happen in practice.
