@@ -27,7 +27,7 @@ export function Header() {
       <div className="container">
         <Link to="/" className="brand" onClick={closeMenu}>
           <CapMark />
-          <span className="brand-text">Slotify</span>
+          <span className="brand-text">Roomora26</span>
         </Link>
         <button
           type="button"

@@ -1,6 +1,6 @@
-# Slotify
+# Roomora26
 
-Slotify is a room booking system for any university.
+Roomora26 is a room booking system for any university.
 Students find a room, check when it is free, and send a booking request.
 Admins review the requests and approve or reject them.
 
