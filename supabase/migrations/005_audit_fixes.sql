@@ -79,6 +79,19 @@ create policy "Room images: admin delete" on storage.objects
     and public.is_admin()
   );
 
+-- (L3, continued) The DELETE policy alone is not enough: the Storage
+-- server must be able to SELECT an object before it can delete it, so
+-- without a SELECT policy remove() matches zero rows and reports
+-- success while the file stays (verified live 2026-11-30). Admins may
+-- list/read room-images objects through the API; public reads still
+-- work through the public bucket URLs.
+drop policy if exists "Room images: admin read" on storage.objects;
+create policy "Room images: admin read" on storage.objects
+  for select using (
+    bucket_id = 'room-images'
+    and public.is_admin()
+  );
+
 -- (L4) Bucket-level limits for room photos (the 5 MB / image-only
 -- checks in the app are client-side only). Idempotent plain UPDATE.
 update storage.buckets
