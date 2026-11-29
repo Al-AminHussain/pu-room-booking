@@ -1,0 +1,136 @@
+import { supabase } from './supabase'
+import type { Booking, BookingStatus, Room } from './types'
+import { toDhakaISO, nextDay } from './format'
+
+export const CONFLICT_MESSAGE =
+  'This room is already requested or approved for part of the selected time. Please choose another time or room.'
+
+export async function fetchRooms(): Promise<Room[]> {
+  const { data, error } = await supabase
+    .from('rooms')
+    .select('*')
+    .eq('is_active', true)
+    .order('room_name')
+  if (error) throw new Error(error.message)
+  return (data ?? []) as Room[]
+}
+
+export async function fetchRoom(id: string): Promise<Room | null> {
+  const { data, error } = await supabase
+    .from('rooms')
+    .select('*')
+    .eq('id', id)
+    .maybeSingle()
+  if (error) throw new Error(error.message)
+  return (data as Room | null) ?? null
+}
+
+export interface DayBooking {
+  start_at: string
+  end_at: string
+  status: BookingStatus
+}
+
+/** Active bookings for one room on one date (advisory only; the database
+ *  makes the final decision at submission time). */
+export async function fetchDayBookings(
+  roomId: string,
+  date: string,
+): Promise<DayBooking[]> {
+  const dayStart = `${date}T00:00:00+06:00`
+  const dayEnd = `${nextDay(date)}T00:00:00+06:00`
+  const { data, error } = await supabase
+    .from('bookings')
+    .select('start_at, end_at, status')
+    .eq('room_id', roomId)
+    .in('status', ['pending', 'approved'])
+    .lt('start_at', dayEnd)
+    .gt('end_at', dayStart)
+    .order('start_at')
+  if (error) throw new Error(error.message)
+  return (data ?? []) as DayBooking[]
+}
+
+export async function createBooking(input: {
+  roomId: string
+  userId: string
+  date: string
+  start: string
+  end: string
+  purpose: string
+}): Promise<Booking> {
+  const { data, error } = await supabase
+    .from('bookings')
+    .insert({
+      room_id: input.roomId,
+      user_id: input.userId,
+      purpose: input.purpose,
+      start_at: toDhakaISO(input.date, input.start),
+      end_at: toDhakaISO(input.date, input.end),
+      status: 'pending',
+    })
+    .select('*')
+    .single()
+  if (error) {
+    // 23P01 = the exclusion constraint rejected an overlapping booking.
+    if (error.code === '23P01') throw new Error(CONFLICT_MESSAGE)
+    throw new Error(error.message)
+  }
+  return data as Booking
+}
+
+export type MyBooking = Booking & {
+  rooms: Pick<Room, 'room_name' | 'room_code' | 'room_type'> | null
+}
+
+export async function fetchMyBookings(userId: string): Promise<MyBooking[]> {
+  const { data, error } = await supabase
+    .from('bookings')
+    .select('*, rooms(room_name, room_code, room_type)')
+    .eq('user_id', userId)
+    .order('start_at', { ascending: false })
+  if (error) throw new Error(error.message)
+  return (data ?? []) as MyBooking[]
+}
+
+export async function cancelBooking(id: string): Promise<void> {
+  const { error } = await supabase
+    .from('bookings')
+    .update({ status: 'cancelled' })
+    .eq('id', id)
+  if (error) throw new Error(error.message)
+}
+
+export type AdminBooking = Booking & {
+  rooms: Pick<Room, 'room_name' | 'room_code' | 'room_type'> | null
+  profiles: { full_name: string } | null
+}
+
+export async function fetchAllBookings(
+  status: BookingStatus | 'all',
+): Promise<AdminBooking[]> {
+  let query = supabase
+    .from('bookings')
+    .select(
+      '*, rooms(room_name, room_code, room_type), profiles!bookings_user_id_fkey(full_name)',
+    )
+    .order('created_at', { ascending: false })
+  if (status !== 'all') query = query.eq('status', status)
+  const { data, error } = await query
+  if (error) throw new Error(error.message)
+  return (data ?? []) as AdminBooking[]
+}
+
+export async function reviewBooking(
+  id: string,
+  status: 'approved' | 'rejected',
+  note: string,
+): Promise<void> {
+  // reviewed_by / reviewed_at are stamped by the database trigger, never
+  // trusted from the client.
+  const { error } = await supabase
+    .from('bookings')
+    .update({ status, review_note: note.trim() || null })
+    .eq('id', id)
+  if (error) throw new Error(error.message)
+}

@@ -1,0 +1,250 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import { Link, useNavigate, useParams } from 'react-router'
+import { useAuth } from '../lib/auth'
+import {
+  CONFLICT_MESSAGE,
+  createBooking,
+  fetchDayBookings,
+  fetchRoom,
+  type DayBooking,
+} from '../lib/bookings'
+import type { Room } from '../lib/types'
+import { fmtDate, fmtTime, todayDhaka } from '../lib/format'
+import { StatusBadge } from '../components/StatusBadge'
+
+const TYPE_LABELS: Record<Room['room_type'], string> = {
+  classroom: 'Classroom',
+  lab: 'Lab',
+  seminar_room: 'Seminar room',
+}
+
+export function RoomDetail() {
+  const { id } = useParams<{ id: string }>()
+  const { user, profile } = useAuth()
+  const navigate = useNavigate()
+  const [room, setRoom] = useState<Room | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [date, setDate] = useState('')
+  const [start, setStart] = useState('09:00')
+  const [end, setEnd] = useState('11:00')
+  const [purpose, setPurpose] = useState('')
+  const [dayBookings, setDayBookings] = useState<DayBooking[]>([])
+  const [dayLoading, setDayLoading] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [formError, setFormError] = useState<string | null>(null)
+  const [success, setSuccess] = useState(false)
+
+  useEffect(() => {
+    if (!id) return
+    let alive = true
+    fetchRoom(id)
+      .then((r) => {
+        if (alive) setRoom(r)
+      })
+      .catch((err: unknown) => {
+        if (alive) setError(err instanceof Error ? err.message : 'Could not load this room.')
+      })
+      .finally(() => {
+        if (alive) setLoading(false)
+      })
+    return () => {
+      alive = false
+    }
+  }, [id])
+
+  useEffect(() => {
+    if (!id || !date) {
+      setDayBookings([])
+      return
+    }
+    let alive = true
+    setDayLoading(true)
+    fetchDayBookings(id, date)
+      .then((list) => {
+        if (alive) setDayBookings(list)
+      })
+      .catch(() => {
+        if (alive) setDayBookings([])
+      })
+      .finally(() => {
+        if (alive) setDayLoading(false)
+      })
+    return () => {
+      alive = false
+    }
+  }, [id, date])
+
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault()
+    setFormError(null)
+    if (!user || !profile || !room) return
+    if (!date) {
+      setFormError('Please choose a date.')
+      return
+    }
+    if (!purpose.trim()) {
+      setFormError('Please write a short purpose for the booking.')
+      return
+    }
+    if (end <= start) {
+      setFormError('The end time must be later than the start time.')
+      return
+    }
+    setSubmitting(true)
+    try {
+      await createBooking({
+        roomId: room.id,
+        userId: profile.id,
+        date,
+        start,
+        end,
+        purpose: purpose.trim(),
+      })
+      setSuccess(true)
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Could not submit the request.'
+      setFormError(message === CONFLICT_MESSAGE ? message : message)
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  if (loading) return <div className="page container"><p className="loading">Loading room…</p></div>
+  if (error) {
+    return (
+      <div className="page container">
+        <div className="alert alert-error" role="alert">{error}</div>
+        <Link to="/rooms">← Back to rooms</Link>
+      </div>
+    )
+  }
+  if (!room) {
+    return (
+      <div className="page container">
+        <div className="empty">Room not found.</div>
+        <Link to="/rooms">← Back to rooms</Link>
+      </div>
+    )
+  }
+
+  if (success) {
+    return (
+      <div className="page container">
+        <div className="alert alert-success" role="status">
+          Request sent. {room.room_name} on {fmtDate(`${date}T12:00:00+06:00`)}, {start} – {end} is now
+          pending review.
+        </div>
+        <p>
+          <button type="button" className="btn btn-navy" onClick={() => void navigate('/my-bookings')}>
+            View My Bookings
+          </button>{' '}
+          <Link to="/rooms" className="btn btn-outline">Browse more rooms</Link>
+        </p>
+      </div>
+    )
+  }
+
+  return (
+    <div className="page container">
+      <Link to="/rooms">← Back to rooms</Link>
+      <h1 style={{ marginTop: 12 }}>{room.room_name}</h1>
+      <p className="meta" style={{ color: 'var(--muted)' }}>
+        {TYPE_LABELS[room.room_type]} · Capacity {room.capacity}
+        {room.building ? ` · ${room.building}` : ''}
+        {room.floor ? `, Floor ${room.floor}` : ''}
+      </p>
+      <div className="chip-row" style={{ marginBottom: 16 }}>
+        {room.equipment.map((item) => (
+          <span key={item} className="chip">{item}</span>
+        ))}
+        {room.is_demo && <span className="badge badge-demo">Demo data</span>}
+      </div>
+      {room.description && <p>{room.description}</p>}
+
+      <div className="card" style={{ marginTop: 24 }}>
+        <h2>Request this room</h2>
+        {!user ? (
+          <p>
+            <Link to="/login" className="btn btn-primary">Log in to request this room</Link>
+          </p>
+        ) : (
+          <form className="form" onSubmit={onSubmit}>
+            {formError && (
+              <div className="alert alert-error" role="alert">{formError}</div>
+            )}
+            <div className="field">
+              <label htmlFor="date">Date</label>
+              <input
+                id="date"
+                type="date"
+                min={todayDhaka()}
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                required
+              />
+            </div>
+            <div className="form-row">
+              <div className="field">
+                <label htmlFor="start">Start time</label>
+                <input
+                  id="start"
+                  type="time"
+                  value={start}
+                  onChange={(e) => setStart(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="end">End time</label>
+                <input
+                  id="end"
+                  type="time"
+                  value={end}
+                  onChange={(e) => setEnd(e.target.value)}
+                  required
+                />
+              </div>
+            </div>
+            <div className="field">
+              <label htmlFor="purpose">Purpose</label>
+              <textarea
+                id="purpose"
+                value={purpose}
+                onChange={(e) => setPurpose(e.target.value)}
+                placeholder="e.g. CSE club weekly meeting"
+                maxLength={500}
+                required
+              />
+            </div>
+            <div>
+              <button type="submit" className="btn btn-primary" disabled={submitting}>
+                {submitting ? 'Sending…' : 'Submit booking request'}
+              </button>
+            </div>
+            <p style={{ fontSize: 14, color: 'var(--muted)' }}>
+              Times are Bangladesh Standard Time. Final availability is checked
+              by the database when you submit — an overlapping request is
+              rejected even if this page showed the slot as free.
+            </p>
+          </form>
+        )}
+      </div>
+
+      <div className="card" style={{ marginTop: 16 }}>
+        <h2>Booked times {date ? `on ${fmtDate(`${date}T12:00:00+06:00`)}` : ''}</h2>
+        {!date && <p className="meta" style={{ color: 'var(--muted)' }}>Choose a date to see booked times.</p>}
+        {date && dayLoading && <p className="loading">Checking…</p>}
+        {date && !dayLoading && dayBookings.length === 0 && (
+          <p>No approved or pending bookings for this date yet.</p>
+        )}
+        {date && !dayLoading && dayBookings.map((b, i) => (
+          <div key={i} className="booked-slot">
+            <span>{fmtTime(b.start_at)} – {fmtTime(b.end_at)}</span>
+            <StatusBadge status={b.status} />
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
