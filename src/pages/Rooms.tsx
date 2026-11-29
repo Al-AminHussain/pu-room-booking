@@ -44,8 +44,8 @@ export function Rooms() {
     <div className="page container">
       <h1>Rooms</h1>
       <p>
-        Classrooms, labs and seminar rooms at University, -2.
-        All rooms listed here are demo data until real inventory is confirmed.
+        Classrooms, labs and seminar rooms. All rooms listed here are demo
+        data until real inventory is confirmed.
       </p>
       <div className="filter-bar" role="group" aria-label="Filter by room type">
         {FILTERS.map((f) => (

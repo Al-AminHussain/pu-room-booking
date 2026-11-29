@@ -84,6 +84,82 @@ export function Login() {
   )
 }
 
+export function AdminLogin() {
+  const { signIn, signOut } = useAuth()
+  const navigate = useNavigate()
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault()
+    setError(null)
+    setBusy(true)
+    const err = await signIn(email.trim(), password)
+    if (err) {
+      setBusy(false)
+      setError(err)
+      return
+    }
+    // Verify the role from the profiles table (trusted source) before
+    // granting the Admin Dashboard. A signed-in student is denied here
+    // and signed out again — never let through to /admin.
+    const freshProfile = await getCurrentProfile()
+    setBusy(false)
+    if (freshProfile?.role === 'admin') {
+      navigate('/admin')
+      return
+    }
+    await signOut()
+    setError('This account does not have administrator access.')
+  }
+
+  return (
+    <AuthCard title="Admin sign in">
+      <p style={{ color: 'var(--muted)', fontSize: 14 }}>
+        Administrators only. Admin accounts are created by the project owner
+        in Supabase — never through public registration.
+      </p>
+      <form className="form" onSubmit={onSubmit}>
+        {error && (
+          <div className="alert alert-error" role="alert">{error}</div>
+        )}
+        <div className="field">
+          <label htmlFor="admin-email">Email</label>
+          <input
+            id="admin-email"
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+          />
+        </div>
+        <div className="field">
+          <label htmlFor="admin-password">Password</label>
+          <input
+            id="admin-password"
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+          />
+        </div>
+        <div>
+          <button type="submit" className="btn btn-primary" disabled={busy}>
+            {busy ? 'Signing in…' : 'Sign in as admin'}
+          </button>
+        </div>
+        <p style={{ fontSize: 14 }}>
+          Student? <Link to="/login">Log in</Link>
+        </p>
+      </form>
+    </AuthCard>
+  )
+}
+
 export function Register() {
   const { signUp } = useAuth()
   const navigate = useNavigate()

@@ -11,6 +11,7 @@ import {
 import type { Room } from '../lib/types'
 import { fmtDate, fmtTime, todayDhaka } from '../lib/format'
 import { StatusBadge } from '../components/StatusBadge'
+import { roomImage } from '../lib/rooms'
 
 const TYPE_LABELS: Record<Room['room_type'], string> = {
   classroom: 'Classroom',
@@ -136,7 +137,7 @@ export function RoomDetail() {
           pending review.
         </div>
         <p>
-          <button type="button" className="btn btn-navy" onClick={() => void navigate('/my-bookings')}>
+          <button type="button" className="btn btn-primary" onClick={() => void navigate('/my-bookings')}>
             View My Bookings
           </button>{' '}
           <Link to="/rooms" className="btn btn-outline">Browse more rooms</Link>
@@ -148,7 +149,17 @@ export function RoomDetail() {
   return (
     <div className="page container">
       <Link to="/rooms">← Back to rooms</Link>
-      <h1 style={{ marginTop: 12 }}>{room.room_name}</h1>
+      <div className="detail-photo">
+        <img
+          src={roomImage(room)}
+          alt={`${room.room_name} interior`}
+          width={1920}
+          height={1280}
+          loading="eager"
+          fetchPriority="high"
+        />
+      </div>
+      <h1>{room.room_name}</h1>
       <p className="meta" style={{ color: 'var(--muted)' }}>
         {TYPE_LABELS[room.room_type]} · Capacity {room.capacity}
         {room.building ? ` · ${room.building}` : ''}

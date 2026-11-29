@@ -148,15 +148,17 @@ export function RequireRole({
 }) {
   const { user, profile, loading } = useAuth()
   if (loading) return <p className="loading">Loading…</p>
-  if (!user) return <Navigate to="/login" replace />
+  // Logged-out users go to the matching sign-in page: admins to the
+  // dedicated admin sign-in, everyone else to the student login.
+  if (!user) {
+    return <Navigate to={role === 'admin' ? '/admin/login' : '/login'} replace />
+  }
   // The role comes from the profiles table (trusted source), never from the
-  // browser. Students are denied here AND by RLS on every admin operation.
+  // browser. A signed-in user with the wrong role is denied and sent to a
+  // regular page — never shown the admin area. Students are denied here
+  // AND by RLS on every admin operation.
   if (!profile || profile.role !== role) {
-    return (
-      <div className="alert alert-error" role="alert">
-        Access denied. This page is for {role === 'admin' ? 'administrators' : 'students'} only.
-      </div>
-    )
+    return <Navigate to="/rooms" replace />
   }
   return <>{children}</>
 }

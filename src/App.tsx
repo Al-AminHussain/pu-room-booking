@@ -4,7 +4,7 @@ import { Layout } from './components/layout'
 import { Landing } from './pages/Landing'
 import { Rooms } from './pages/Rooms'
 import { RoomDetail } from './pages/RoomDetail'
-import { Login, Register } from './pages/Auth'
+import { Login, Register, AdminLogin } from './pages/Auth'
 import { Dashboard } from './pages/Dashboard'
 import { MyBookings } from './pages/MyBookings'
 import { Admin } from './pages/Admin'
@@ -29,6 +29,7 @@ export default function App() {
             <Route path="/rooms/:id" element={<RoomDetail />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
+            <Route path="/admin/login" element={<AdminLogin />} />
             <Route
               path="/dashboard"
               element={

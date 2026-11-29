@@ -1,11 +1,10 @@
 # University Room Booking System
 
-A room booking system for University, Dhaka.
+A room booking system for any university.
 Students find a room, check when it is free, and send a booking request.
 Admins review the requests and approve or reject them.
 
-> Student-built hackathon prototype. This is not an official University
-> University service.
+> Student-built hackathon prototype. This is not an official university service.
 
 ## What students can do
 

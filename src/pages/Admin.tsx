@@ -148,7 +148,7 @@ export function Admin() {
                         <div style={{ display: 'flex', gap: 8 }}>
                           <button
                             type="button"
-                            className="btn btn-navy btn-sm"
+                            className="btn btn-primary btn-sm"
                             disabled={actingId === b.id}
                             onClick={() => void onReview(b, 'approved')}
                           >
