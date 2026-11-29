@@ -772,6 +772,27 @@ table.data th {
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
+
+/* Admin Rooms tab — two-column on desktop: the Add/Edit form in a
+   narrow left column and the rooms table in the wider right column,
+   so the 8-column table uses the right-side space instead of sitting
+   below a full-width form. Mobile stays stacked: form first, table
+   below. The form's two-column field rows would be too cramped in
+   the narrow column, so they stack there too. */
+.admin-rooms-grid {
+  display: grid;
+  gap: 24px;
+  align-items: start;
+}
+@media (min-width: 961px) {
+  .admin-rooms-grid {
+    grid-template-columns: 380px minmax(0, 1fr);
+    gap: 32px;
+  }
+  .admin-rooms-form .form-row {
+    grid-template-columns: 1fr;
+  }
+}
 .filter-bar {
   display: flex;
   gap: 8px;

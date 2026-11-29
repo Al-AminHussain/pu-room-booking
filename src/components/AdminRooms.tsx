@@ -187,190 +187,195 @@ export function AdminRooms() {
         <div className="alert alert-success" role="status">{success}</div>
       )}
 
-      <div className="card" style={{ marginBottom: 24 }}>
-        <h2>{editingId ? 'Edit room' : 'Add a room'}</h2>
-        <form className="form" onSubmit={onSubmit}>
-          {formError && (
-            <div className="alert alert-error" role="alert">{formError}</div>
-          )}
-          <div className="form-row">
-            <div className="field">
-              <label htmlFor="room-code">Room code</label>
-              <input
-                id="room-code"
-                type="text"
-                value={form.room_code}
-                onChange={(e) => setForm((prev) => ({ ...prev, room_code: e.target.value }))}
-                placeholder="e.g. LAB-3"
-                maxLength={20}
-                disabled={editingId !== null}
-                required={!editingId}
-              />
-              {editingId !== null && (
-                <span className="hint">The room code cannot be changed.</span>
+      <div className="admin-rooms-grid">
+        <div className="admin-rooms-form">
+          <div className="card">
+            <h2>{editingId ? 'Edit room' : 'Add a room'}</h2>
+            <form className="form" onSubmit={onSubmit}>
+              {formError && (
+                <div className="alert alert-error" role="alert">{formError}</div>
               )}
-            </div>
-            <div className="field">
-              <label htmlFor="room-name">Room name</label>
-              <input
-                id="room-name"
-                type="text"
-                value={form.room_name}
-                onChange={(e) => setForm((prev) => ({ ...prev, room_name: e.target.value }))}
-                placeholder="e.g. Computer Lab 3"
-                maxLength={100}
-                required
-              />
-            </div>
+              <div className="form-row">
+                <div className="field">
+                  <label htmlFor="room-code">Room code</label>
+                  <input
+                    id="room-code"
+                    type="text"
+                    value={form.room_code}
+                    onChange={(e) => setForm((prev) => ({ ...prev, room_code: e.target.value }))}
+                    placeholder="e.g. LAB-3"
+                    maxLength={20}
+                    disabled={editingId !== null}
+                    required={!editingId}
+                  />
+                  {editingId !== null && (
+                    <span className="hint">The room code cannot be changed.</span>
+                  )}
+                </div>
+                <div className="field">
+                  <label htmlFor="room-name">Room name</label>
+                  <input
+                    id="room-name"
+                    type="text"
+                    value={form.room_name}
+                    onChange={(e) => setForm((prev) => ({ ...prev, room_name: e.target.value }))}
+                    placeholder="e.g. Computer Lab 3"
+                    maxLength={100}
+                    required
+                  />
+                </div>
+              </div>
+              <div className="form-row">
+                <div className="field">
+                  <label htmlFor="room-type">Type</label>
+                  <select
+                    id="room-type"
+                    value={form.room_type}
+                    onChange={(e) =>
+                      setForm((prev) => ({ ...prev, room_type: e.target.value as RoomType }))
+                    }
+                  >
+                    {TYPE_OPTIONS.map((o) => (
+                      <option key={o.value} value={o.value}>{o.label}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="field">
+                  <label htmlFor="room-capacity">Capacity</label>
+                  <input
+                    id="room-capacity"
+                    type="number"
+                    min={1}
+                    step={1}
+                    value={form.capacity}
+                    onChange={(e) => setForm((prev) => ({ ...prev, capacity: e.target.value }))}
+                    placeholder="e.g. 30"
+                    required
+                  />
+                </div>
+              </div>
+              <div className="form-row">
+                <div className="field">
+                  <label htmlFor="room-building">Building (optional)</label>
+                  <input
+                    id="room-building"
+                    type="text"
+                    value={form.building}
+                    onChange={(e) => setForm((prev) => ({ ...prev, building: e.target.value }))}
+                    maxLength={100}
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor="room-floor">Floor (optional)</label>
+                  <input
+                    id="room-floor"
+                    type="text"
+                    value={form.floor}
+                    onChange={(e) => setForm((prev) => ({ ...prev, floor: e.target.value }))}
+                    maxLength={20}
+                  />
+                </div>
+              </div>
+              <div className="field">
+                <label htmlFor="room-equipment">Equipment (optional, comma-separated)</label>
+                <input
+                  id="room-equipment"
+                  type="text"
+                  value={form.equipment}
+                  onChange={(e) => setForm((prev) => ({ ...prev, equipment: e.target.value }))}
+                  placeholder="e.g. Projector, Whiteboard"
+                  maxLength={500}
+                />
+              </div>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button type="submit" className="btn btn-primary" disabled={saving}>
+                  {saving ? 'Saving…' : editingId ? 'Save changes' : 'Add room'}
+                </button>
+                {editingId && (
+                  <button type="button" className="btn btn-outline" onClick={cancelEdit} disabled={saving}>
+                    Cancel
+                  </button>
+                )}
+              </div>
+            </form>
           </div>
-          <div className="form-row">
-            <div className="field">
-              <label htmlFor="room-type">Type</label>
-              <select
-                id="room-type"
-                value={form.room_type}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, room_type: e.target.value as RoomType }))
-                }
-              >
-                {TYPE_OPTIONS.map((o) => (
-                  <option key={o.value} value={o.value}>{o.label}</option>
-                ))}
-              </select>
-            </div>
-            <div className="field">
-              <label htmlFor="room-capacity">Capacity</label>
-              <input
-                id="room-capacity"
-                type="number"
-                min={1}
-                step={1}
-                value={form.capacity}
-                onChange={(e) => setForm((prev) => ({ ...prev, capacity: e.target.value }))}
-                placeholder="e.g. 30"
-                required
-              />
-            </div>
-          </div>
-          <div className="form-row">
-            <div className="field">
-              <label htmlFor="room-building">Building (optional)</label>
-              <input
-                id="room-building"
-                type="text"
-                value={form.building}
-                onChange={(e) => setForm((prev) => ({ ...prev, building: e.target.value }))}
-                maxLength={100}
-              />
-            </div>
-            <div className="field">
-              <label htmlFor="room-floor">Floor (optional)</label>
-              <input
-                id="room-floor"
-                type="text"
-                value={form.floor}
-                onChange={(e) => setForm((prev) => ({ ...prev, floor: e.target.value }))}
-                maxLength={20}
-              />
-            </div>
-          </div>
-          <div className="field">
-            <label htmlFor="room-equipment">Equipment (optional, comma-separated)</label>
-            <input
-              id="room-equipment"
-              type="text"
-              value={form.equipment}
-              onChange={(e) => setForm((prev) => ({ ...prev, equipment: e.target.value }))}
-              placeholder="e.g. Projector, Whiteboard"
-              maxLength={500}
-            />
-          </div>
-          <div style={{ display: 'flex', gap: 8 }}>
-            <button type="submit" className="btn btn-primary" disabled={saving}>
-              {saving ? 'Saving…' : editingId ? 'Save changes' : 'Add room'}
-            </button>
-            {editingId && (
-              <button type="button" className="btn btn-outline" onClick={cancelEdit} disabled={saving}>
-                Cancel
-              </button>
-            )}
-          </div>
-        </form>
-      </div>
-
-      {loading && <p className="loading">Loading rooms…</p>}
-      {!loading && rooms.length === 0 && (
-        <div className="empty">No rooms yet.</div>
-      )}
-      {!loading && rooms.length > 0 && (
-        <div className="table-wrap">
-          <table className="data">
-            <thead>
-              <tr>
-                <th>Code</th>
-                <th>Room</th>
-                <th>Type</th>
-                <th>Capacity</th>
-                <th>Building / floor</th>
-                <th>Equipment</th>
-                <th>Status</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rooms.map((room) => (
-                <tr key={room.id}>
-                  <td>{room.room_code}</td>
-                  <td>{room.room_name}</td>
-                  <td>{TYPE_LABELS[room.room_type]}</td>
-                  <td>{room.capacity}</td>
-                  <td>
-                    {[room.building, room.floor].filter(Boolean).join(', ') || '—'}
-                  </td>
-                  <td>{room.equipment.join(', ') || '—'}</td>
-                  <td>
-                    {room.is_active ? (
-                      'Active'
-                    ) : (
-                      <span style={{ color: 'var(--muted)' }}>Inactive</span>
-                    )}
-                  </td>
-                  <td>
-                    <div style={{ display: 'flex', gap: 8 }}>
-                      <button
-                        type="button"
-                        className="btn btn-outline btn-sm"
-                        onClick={() => startEdit(room)}
-                      >
-                        Edit
-                      </button>
-                      {room.is_active ? (
-                        <button
-                          type="button"
-                          className="btn btn-danger btn-sm"
-                          disabled={actingId === room.id}
-                          onClick={() => setConfirmDeactivate(room)}
-                        >
-                          Deactivate
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          className="btn btn-primary btn-sm"
-                          disabled={actingId === room.id}
-                          onClick={() => void onToggleActive(room, true)}
-                        >
-                          Reactivate
-                        </button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
         </div>
-      )}
+        <div className="admin-rooms-list">
+          {loading && <p className="loading">Loading rooms…</p>}
+          {!loading && rooms.length === 0 && (
+            <div className="empty">No rooms yet.</div>
+          )}
+          {!loading && rooms.length > 0 && (
+            <div className="table-wrap">
+              <table className="data">
+                <thead>
+                  <tr>
+                    <th>Code</th>
+                    <th>Room</th>
+                    <th>Type</th>
+                    <th>Capacity</th>
+                    <th>Building / floor</th>
+                    <th>Equipment</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rooms.map((room) => (
+                    <tr key={room.id}>
+                      <td>{room.room_code}</td>
+                      <td>{room.room_name}</td>
+                      <td>{TYPE_LABELS[room.room_type]}</td>
+                      <td>{room.capacity}</td>
+                      <td>
+                        {[room.building, room.floor].filter(Boolean).join(', ') || '—'}
+                      </td>
+                      <td>{room.equipment.join(', ') || '—'}</td>
+                      <td>
+                        {room.is_active ? (
+                          'Active'
+                        ) : (
+                          <span style={{ color: 'var(--muted)' }}>Inactive</span>
+                        )}
+                      </td>
+                      <td>
+                        <div style={{ display: 'flex', gap: 8 }}>
+                          <button
+                            type="button"
+                            className="btn btn-outline btn-sm"
+                            onClick={() => startEdit(room)}
+                          >
+                            Edit
+                          </button>
+                          {room.is_active ? (
+                            <button
+                              type="button"
+                              className="btn btn-danger btn-sm"
+                              disabled={actingId === room.id}
+                              onClick={() => setConfirmDeactivate(room)}
+                            >
+                              Deactivate
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              className="btn btn-primary btn-sm"
+                              disabled={actingId === room.id}
+                              onClick={() => void onToggleActive(room, true)}
+                            >
+                              Reactivate
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </div>
 
       {confirmDeactivate && (
         <ConfirmModal
