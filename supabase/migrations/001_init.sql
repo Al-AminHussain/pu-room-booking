@@ -1,4 +1,4 @@
--- University Room Booking System — initial schema
+-- RoomPilot — initial schema
 -- Apply in the Supabase Dashboard: SQL Editor -> New query -> paste -> Run.
 -- Safe to re-run: objects are created IF NOT EXISTS / OR REPLACE where possible.
 -- Overlap protection: PostgreSQL exclusion constraint (GiST) on half-open
