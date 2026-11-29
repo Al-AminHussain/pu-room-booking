@@ -5,13 +5,20 @@ import { toDhakaISO, nextDay } from './format'
 export const CONFLICT_MESSAGE =
   'This room is already requested or approved for part of the selected time. Please choose another time or room.'
 
+// User-facing errors must never expose raw database messages (table names,
+// error codes). The raw error goes to the console for debugging only.
+function userError(logLabel: string, error: unknown, fallback: string): Error {
+  console.error(logLabel, error)
+  return new Error(fallback)
+}
+
 export async function fetchRooms(): Promise<Room[]> {
   const { data, error } = await supabase
     .from('rooms')
     .select('*')
     .eq('is_active', true)
     .order('room_name')
-  if (error) throw new Error(error.message)
+  if (error) throw userError('fetchRooms failed:', error, 'Could not load rooms.')
   return (data ?? []) as Room[]
 }
 
@@ -21,7 +28,7 @@ export async function fetchRoom(id: string): Promise<Room | null> {
     .select('*')
     .eq('id', id)
     .maybeSingle()
-  if (error) throw new Error(error.message)
+  if (error) throw userError('fetchRoom failed:', error, 'Could not load this room.')
   return (data as Room | null) ?? null
 }
 
@@ -47,7 +54,9 @@ export async function fetchDayBookings(
     .lt('start_at', dayEnd)
     .gt('end_at', dayStart)
     .order('start_at')
-  if (error) throw new Error(error.message)
+  if (error) {
+    throw userError('fetchDayBookings failed:', error, 'Could not load booked times.')
+  }
   return (data ?? []) as DayBooking[]
 }
 
@@ -74,7 +83,15 @@ export async function createBooking(input: {
   if (error) {
     // 23P01 = the exclusion constraint rejected an overlapping booking.
     if (error.code === '23P01') throw new Error(CONFLICT_MESSAGE)
-    throw new Error(error.message)
+    // The insert trigger's own message is safe to show (no internals).
+    if (error.message.includes('Room is not available')) {
+      throw new Error('Room is not available for booking.')
+    }
+    throw userError(
+      'createBooking failed:',
+      error,
+      'Could not submit the request. Please try again.',
+    )
   }
   return data as Booking
 }
@@ -89,7 +106,9 @@ export async function fetchMyBookings(userId: string): Promise<MyBooking[]> {
     .select('*, rooms(room_name, room_code, room_type)')
     .eq('user_id', userId)
     .order('start_at', { ascending: false })
-  if (error) throw new Error(error.message)
+  if (error) {
+    throw userError('fetchMyBookings failed:', error, 'Could not load your bookings.')
+  }
   return (data ?? []) as MyBooking[]
 }
 
@@ -98,7 +117,9 @@ export async function cancelBooking(id: string): Promise<void> {
     .from('bookings')
     .update({ status: 'cancelled' })
     .eq('id', id)
-  if (error) throw new Error(error.message)
+  if (error) {
+    throw userError('cancelBooking failed:', error, 'Could not cancel the booking.')
+  }
 }
 
 export type AdminBooking = Booking & {
@@ -117,7 +138,9 @@ export async function fetchAllBookings(
     .order('created_at', { ascending: false })
   if (status !== 'all') query = query.eq('status', status)
   const { data, error } = await query
-  if (error) throw new Error(error.message)
+  if (error) {
+    throw userError('fetchAllBookings failed:', error, 'Could not load booking requests.')
+  }
   return (data ?? []) as AdminBooking[]
 }
 
@@ -132,5 +155,7 @@ export async function reviewBooking(
     .from('bookings')
     .update({ status, review_note: note.trim() || null })
     .eq('id', id)
-  if (error) throw new Error(error.message)
+  if (error) {
+    throw userError('reviewBooking failed:', error, 'Could not update the booking.')
+  }
 }
