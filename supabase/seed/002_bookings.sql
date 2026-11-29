@@ -51,7 +51,11 @@ join public.rooms r on r.room_code = b.room_code
 join lateral (
   select case when b.student = 'student1' then (select id from s1)
               else (select id from s2) end as id
-) u on true;
+) u on true
+-- Idempotency: only seed into an empty bookings table. Re-running this file
+-- on a table that already has bookings inserts nothing instead of failing
+-- on the overlap exclusion constraint.
+where not exists (select 1 from public.bookings);
 
 -- Verify: should return 15.
 select count(*) as booking_count from public.bookings;
