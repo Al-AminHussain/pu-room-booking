@@ -116,7 +116,7 @@ export function RoomDetail() {
     return (
       <div className="page container">
         <div className="alert alert-error" role="alert">{error}</div>
-        <Link to="/rooms">← Back to rooms</Link>
+        <Link to="/rooms" className="btn btn-outline btn-sm back-btn">← Back to rooms</Link>
       </div>
     )
   }
@@ -124,7 +124,7 @@ export function RoomDetail() {
     return (
       <div className="page container">
         <div className="empty">Room not found.</div>
-        <Link to="/rooms">← Back to rooms</Link>
+        <Link to="/rooms" className="btn btn-outline btn-sm back-btn">← Back to rooms</Link>
       </div>
     )
   }
@@ -148,114 +148,125 @@ export function RoomDetail() {
   }
 
   const shown = displayRoom(room)
+  const isAdmin = profile?.role === 'admin'
   return (
     <div className="page container">
-      <Link to="/rooms">← Back to rooms</Link>
-      <div className="detail-photo">
-        <img
-          src={roomImage(room)}
-          alt={`${shown.room_name} interior`}
-          width={1920}
-          height={1280}
-          loading="eager"
-          fetchPriority="high"
-        />
-      </div>
-      <h1>{shown.room_name}</h1>
-      <p className="meta" style={{ color: 'var(--muted)' }}>
-        {TYPE_LABELS[room.room_type]} · Capacity {room.capacity}
-        {room.building ? ` · ${room.building}` : ''}
-        {room.floor ? `, Floor ${room.floor}` : ''}
-      </p>
-      <div className="chip-row" style={{ marginBottom: 16 }}>
-        {shown.equipment.map((item) => (
-          <span key={item} className="chip">{item}</span>
-        ))}
-      </div>
-      {shown.description && <p>{shown.description}</p>}
-
-      <div className="card" style={{ marginTop: 24 }}>
-        <h2>Request this room</h2>
-        {!user ? (
-          <p>
-            <Link to="/login" className="btn btn-primary">Log in to request this room</Link>
-          </p>
-        ) : (
-          <form className="form" onSubmit={onSubmit}>
-            {formError && (
-              <div className="alert alert-error" role="alert">{formError}</div>
-            )}
-            <div className="field">
-              <label htmlFor="date">Date</label>
-              <input
-                id="date"
-                type="date"
-                min={todayDhaka()}
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-                required
-              />
-            </div>
-            <div className="form-row">
-              <div className="field">
-                <label htmlFor="start">Start time</label>
-                <input
-                  id="start"
-                  type="time"
-                  value={start}
-                  onChange={(e) => setStart(e.target.value)}
-                  required
-                />
-              </div>
-              <div className="field">
-                <label htmlFor="end">End time</label>
-                <input
-                  id="end"
-                  type="time"
-                  value={end}
-                  onChange={(e) => setEnd(e.target.value)}
-                  required
-                />
-              </div>
-            </div>
-            <div className="field">
-              <label htmlFor="purpose">Purpose</label>
-              <textarea
-                id="purpose"
-                value={purpose}
-                onChange={(e) => setPurpose(e.target.value)}
-                placeholder="e.g. CSE club weekly meeting"
-                maxLength={500}
-                required
-              />
-            </div>
-            <div>
-              <button type="submit" className="btn btn-primary" disabled={submitting}>
-                {submitting ? 'Sending…' : 'Submit booking request'}
-              </button>
-            </div>
-            <p style={{ fontSize: 14, color: 'var(--muted)' }}>
-              Times are Bangladesh Standard Time. Final availability is checked
-              by the database when you submit — an overlapping request is
-              rejected even if this page showed the slot as free.
-            </p>
-          </form>
-        )}
-      </div>
-
-      <div className="card" style={{ marginTop: 16 }}>
-        <h2>Booked times {date ? `on ${fmtDate(`${date}T12:00:00+06:00`)}` : ''}</h2>
-        {!date && <p className="meta" style={{ color: 'var(--muted)' }}>Choose a date to see booked times.</p>}
-        {date && dayLoading && <p className="loading">Checking…</p>}
-        {date && !dayLoading && dayBookings.length === 0 && (
-          <p>No approved or pending bookings for this date yet.</p>
-        )}
-        {date && !dayLoading && dayBookings.map((b, i) => (
-          <div key={i} className="booked-slot">
-            <span>{fmtTime(b.start_at)} – {fmtTime(b.end_at)}</span>
-            <StatusBadge status={b.status} />
+      <Link to="/rooms" className="btn btn-outline btn-sm back-btn">← Back to rooms</Link>
+      <div className="detail-grid">
+        <div>
+          <div className="detail-photo">
+            <img
+              src={roomImage(room)}
+              alt={`${shown.room_name} interior`}
+              width={1920}
+              height={1280}
+              loading="eager"
+              fetchPriority="high"
+            />
           </div>
-        ))}
+          <h1>{shown.room_name}</h1>
+          <p className="meta" style={{ color: 'var(--muted)' }}>
+            {TYPE_LABELS[room.room_type]} · Capacity {room.capacity}
+            {room.building ? ` · ${room.building}` : ''}
+            {room.floor ? `, Floor ${room.floor}` : ''}
+          </p>
+          <div className="chip-row" style={{ marginBottom: 16 }}>
+            {shown.equipment.map((item) => (
+              <span key={item} className="chip">{item}</span>
+            ))}
+          </div>
+          {shown.description && <p>{shown.description}</p>}
+        </div>
+        <div>
+          <div className="card reveal">
+            <h2>Request this room</h2>
+            {isAdmin ? (
+              <div className="alert alert-info" role="note" style={{ marginBottom: 0 }}>
+                Admins cannot book rooms. Booking is for students — review
+                requests in the <Link to="/admin">Admin Dashboard</Link>.
+              </div>
+            ) : !user ? (
+              <p>
+                <Link to="/login" className="btn btn-primary">Log in to request this room</Link>
+              </p>
+            ) : (
+              <form className="form" onSubmit={onSubmit}>
+                {formError && (
+                  <div className="alert alert-error" role="alert">{formError}</div>
+                )}
+                <div className="field">
+                  <label htmlFor="date">Date</label>
+                  <input
+                    id="date"
+                    type="date"
+                    min={todayDhaka()}
+                    value={date}
+                    onChange={(e) => setDate(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="form-row">
+                  <div className="field">
+                    <label htmlFor="start">Start time</label>
+                    <input
+                      id="start"
+                      type="time"
+                      value={start}
+                      onChange={(e) => setStart(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <div className="field">
+                    <label htmlFor="end">End time</label>
+                    <input
+                      id="end"
+                      type="time"
+                      value={end}
+                      onChange={(e) => setEnd(e.target.value)}
+                      required
+                    />
+                  </div>
+                </div>
+                <div className="field">
+                  <label htmlFor="purpose">Purpose</label>
+                  <textarea
+                    id="purpose"
+                    value={purpose}
+                    onChange={(e) => setPurpose(e.target.value)}
+                    placeholder="e.g. CSE club weekly meeting"
+                    maxLength={500}
+                    required
+                  />
+                </div>
+                <div>
+                  <button type="submit" className="btn btn-primary" disabled={submitting}>
+                    {submitting ? 'Sending…' : 'Submit booking request'}
+                  </button>
+                </div>
+                <p style={{ fontSize: 14, color: 'var(--muted)' }}>
+                  Times are Bangladesh Standard Time. Final availability is checked
+                  by the database when you submit — an overlapping request is
+                  rejected even if this page showed the slot as free.
+                </p>
+              </form>
+            )}
+          </div>
+
+          <div className="card reveal" style={{ marginTop: 16 }}>
+            <h2>Booked times {date ? `on ${fmtDate(`${date}T12:00:00+06:00`)}` : ''}</h2>
+            {!date && <p className="meta" style={{ color: 'var(--muted)' }}>Choose a date to see booked times.</p>}
+            {date && dayLoading && <p className="loading">Checking…</p>}
+            {date && !dayLoading && dayBookings.length === 0 && (
+              <p>No approved or pending bookings for this date yet.</p>
+            )}
+            {date && !dayLoading && dayBookings.map((b, i) => (
+              <div key={i} className="booked-slot">
+                <span>{fmtTime(b.start_at)} – {fmtTime(b.end_at)}</span>
+                <StatusBadge status={b.status} />
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
     </div>
   )

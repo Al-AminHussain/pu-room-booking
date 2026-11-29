@@ -1,5 +1,7 @@
+import { useEffect } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router'
 import { AuthProvider, RequireAuth, RequireRole } from './lib/auth'
+import { initReveal } from './lib/reveal'
 import { Layout } from './components/layout'
 import { Landing } from './pages/Landing'
 import { Rooms } from './pages/Rooms'
@@ -19,6 +21,7 @@ function NotFound() {
 }
 
 export default function App() {
+  useEffect(() => initReveal(), [])
   return (
     <AuthProvider>
       <BrowserRouter>

@@ -1,6 +1,6 @@
-# University Room Booking System
+# Slotify
 
-A room booking system for any university.
+Slotify is a room booking system for any university.
 Students find a room, check when it is free, and send a booking request.
 Admins review the requests and approve or reject them.
 

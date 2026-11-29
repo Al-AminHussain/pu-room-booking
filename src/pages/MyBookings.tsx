@@ -4,6 +4,7 @@ import { useAuth } from '../lib/auth'
 import { cancelBooking, fetchMyBookings, type MyBooking } from '../lib/bookings'
 import { fmtDate, fmtTime } from '../lib/format'
 import { StatusBadge } from '../components/StatusBadge'
+import { ConfirmModal } from '../components/ConfirmModal'
 
 export function MyBookings() {
   const { user } = useAuth()
@@ -11,6 +12,7 @@ export function MyBookings() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [cancellingId, setCancellingId] = useState<string | null>(null)
+  const [cancelTarget, setCancelTarget] = useState<MyBooking | null>(null)
 
   const load = useCallback(async () => {
     if (!user) return
@@ -29,14 +31,13 @@ export function MyBookings() {
     void load()
   }, [load])
 
-  async function onCancel(b: MyBooking) {
-    const ok = window.confirm(
-      `Cancel the booking for ${b.rooms?.room_name ?? 'this room'} on ${fmtDate(b.start_at)}, ${fmtTime(b.start_at)} – ${fmtTime(b.end_at)}?`,
-    )
-    if (!ok) return
-    setCancellingId(b.id)
+  /** Runs only after the student confirms in the popup. */
+  async function onConfirmCancel() {
+    if (!cancelTarget) return
+    setCancellingId(cancelTarget.id)
     try {
-      await cancelBooking(b.id)
+      await cancelBooking(cancelTarget.id)
+      setCancelTarget(null)
       await load()
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Could not cancel the booking.')
@@ -85,7 +86,7 @@ export function MyBookings() {
                   type="button"
                   className="btn btn-danger btn-sm"
                   disabled={cancellingId === b.id}
-                  onClick={() => void onCancel(b)}
+                  onClick={() => setCancelTarget(b)}
                 >
                   {cancellingId === b.id ? 'Cancelling…' : 'Cancel booking'}
                 </button>
@@ -94,6 +95,27 @@ export function MyBookings() {
           </article>
         ))}
       </div>
+      {cancelTarget && (
+        <ConfirmModal
+          title="Cancel this booking?"
+          confirmLabel="Cancel booking"
+          confirmClass="btn-danger"
+          busy={cancellingId === cancelTarget.id}
+          onConfirm={() => void onConfirmCancel()}
+          onClose={() => setCancelTarget(null)}
+        >
+          <p>
+            <strong>{cancelTarget.rooms?.room_name ?? 'Room'}</strong>
+          </p>
+          <p>
+            {fmtDate(cancelTarget.start_at)},{' '}
+            {fmtTime(cancelTarget.start_at)} – {fmtTime(cancelTarget.end_at)}{' '}
+            (Bangladesh time)
+          </p>
+          <p>Purpose: {cancelTarget.purpose}</p>
+          <p>The time slot will free up for someone else.</p>
+        </ConfirmModal>
+      )}
     </div>
   )
 }

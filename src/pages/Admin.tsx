@@ -7,6 +7,7 @@ import {
 import type { BookingStatus } from '../lib/types'
 import { fmtDate, fmtTime } from '../lib/format'
 import { StatusBadge } from '../components/StatusBadge'
+import { ConfirmModal } from '../components/ConfirmModal'
 
 type Filter = BookingStatus | 'all'
 
@@ -25,6 +26,10 @@ export function Admin() {
   const [filter, setFilter] = useState<Filter>('pending')
   const [notes, setNotes] = useState<Record<string, string>>({})
   const [actingId, setActingId] = useState<string | null>(null)
+  const [confirm, setConfirm] = useState<{
+    booking: AdminBooking
+    status: 'approved' | 'rejected'
+  } | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -49,11 +54,20 @@ export function Admin() {
     cancelled: bookings.filter((b) => b.status === 'cancelled').length,
   }
 
-  async function onReview(b: AdminBooking, status: 'approved' | 'rejected') {
-    setActingId(b.id)
+  /** Runs only after the admin confirms in the popup. */
+  async function onConfirmReview() {
+    if (!confirm) return
+    const { booking, status } = confirm
+    setActingId(booking.id)
     setError(null)
     try {
-      await reviewBooking(b.id, status, notes[b.id] ?? '')
+      await reviewBooking(booking.id, status, notes[booking.id] ?? '')
+      setNotes((prev) => {
+        const next = { ...prev }
+        delete next[booking.id]
+        return next
+      })
+      setConfirm(null)
       await load()
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Could not update the booking.')
@@ -150,7 +164,7 @@ export function Admin() {
                             type="button"
                             className="btn btn-primary btn-sm"
                             disabled={actingId === b.id}
-                            onClick={() => void onReview(b, 'approved')}
+                            onClick={() => setConfirm({ booking: b, status: 'approved' })}
                           >
                             Approve
                           </button>
@@ -158,7 +172,7 @@ export function Admin() {
                             type="button"
                             className="btn btn-danger btn-sm"
                             disabled={actingId === b.id}
-                            onClick={() => void onReview(b, 'rejected')}
+                            onClick={() => setConfirm({ booking: b, status: 'rejected' })}
                           >
                             Reject
                           </button>
@@ -173,6 +187,43 @@ export function Admin() {
             </tbody>
           </table>
         </div>
+      )}
+      {confirm && (
+        <ConfirmModal
+          title={
+            confirm.status === 'approved'
+              ? 'Approve this request?'
+              : 'Reject this request?'
+          }
+          confirmLabel={
+            confirm.status === 'approved' ? 'Approve request' : 'Reject request'
+          }
+          confirmClass={
+            confirm.status === 'approved' ? 'btn-primary' : 'btn-danger'
+          }
+          busy={actingId === confirm.booking.id}
+          onConfirm={() => void onConfirmReview()}
+          onClose={() => setConfirm(null)}
+        >
+          <p>
+            <strong>{confirm.booking.rooms?.room_name ?? 'Room'}</strong>
+            {' — '}
+            {confirm.booking.profiles?.full_name ?? 'Unknown student'}
+          </p>
+          <p>
+            {fmtDate(confirm.booking.start_at)},{' '}
+            {fmtTime(confirm.booking.start_at)} – {fmtTime(confirm.booking.end_at)}
+          </p>
+          <p>Purpose: {confirm.booking.purpose}</p>
+          {notes[confirm.booking.id]?.trim() && (
+            <p>Note: “{notes[confirm.booking.id].trim()}”</p>
+          )}
+          <p>
+            {confirm.status === 'approved'
+              ? 'The student will see this booking as approved.'
+              : 'The student will see this booking as rejected.'}
+          </p>
+        </ConfirmModal>
       )}
     </div>
   )

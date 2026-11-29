@@ -71,7 +71,9 @@ export function Dashboard() {
           ))}
         <p style={{ marginTop: 12 }}>
           <Link to="/my-bookings" className="btn btn-outline btn-sm">View all My Bookings</Link>{' '}
-          <Link to="/rooms" className="btn btn-primary btn-sm">Book a room</Link>
+          {profile?.role !== 'admin' && (
+            <Link to="/rooms" className="btn btn-primary btn-sm">Book a room</Link>
+          )}
         </p>
       </div>
 

@@ -28,7 +28,7 @@ export function Landing() {
       <section className="hero">
         <div className="container hero-inner">
           <div>
-            <h1>Book a room at your university</h1>
+            <h1>Book a room with Slotify</h1>
             <p>
               Browse classrooms, labs and seminar rooms, check a date and
               time, and send a booking request. An administrator reviews every
@@ -39,41 +39,43 @@ export function Landing() {
               <Link to="/register" className="btn btn-outline-light">Register as a student</Link>
             </div>
           </div>
-          <div className="hero-photo">
-            <img
-              src={HERO_IMAGE}
-              alt="Bright modern university atrium with a grand staircase"
-              width={2240}
-              height={1120}
-              loading="eager"
-              fetchPriority="high"
-            />
+          <div className="hero-photo-wrap">
+            <div className="hero-photo">
+              <img
+                src={HERO_IMAGE}
+                alt="Bright modern university atrium with a grand staircase"
+                width={2240}
+                height={1120}
+                loading="eager"
+                fetchPriority="high"
+              />
+            </div>
           </div>
         </div>
       </section>
 
       <div className="page container">
-        <section className="section" aria-labelledby="how-heading">
+        <section className="section reveal" aria-labelledby="how-heading">
           <div className="section-head">
             <h2 id="how-heading">How it works</h2>
           </div>
           <div className="grid steps-grid">
-            <div className="card">
+            <div className="card reveal">
               <h3>1. Find a room</h3>
               <p>Browse classrooms, labs and seminar rooms and check the time slots for your date.</p>
             </div>
-            <div className="card">
+            <div className="card reveal">
               <h3>2. Request it</h3>
               <p>Pick a date, start and end time, and tell us the purpose. The database blocks overlapping requests.</p>
             </div>
-            <div className="card">
+            <div className="card reveal">
               <h3>3. Get approval</h3>
               <p>An administrator approves or rejects the request. Track the status in My Bookings and cancel if plans change.</p>
             </div>
           </div>
         </section>
 
-        <section className="section" aria-labelledby="featured-heading">
+        <section className="section reveal" aria-labelledby="featured-heading">
           <div className="section-head">
             <h2 id="featured-heading">Featured rooms</h2>
           </div>
@@ -91,6 +93,26 @@ export function Landing() {
           <p style={{ marginTop: 16 }}>
             <Link to="/rooms" className="btn btn-outline">See all rooms</Link>
           </p>
+        </section>
+
+        <section className="section reveal" aria-labelledby="good-to-know-heading">
+          <div className="section-head">
+            <h2 id="good-to-know-heading">Good to know</h2>
+          </div>
+          <div className="grid steps-grid">
+            <div className="card reveal">
+              <h3>Every request is reviewed</h3>
+              <p>An administrator checks each request before it is confirmed, so a room is never promised to two people at once.</p>
+            </div>
+            <div className="card reveal">
+              <h3>No double-bookings</h3>
+              <p>The database blocks any request that overlaps an existing one for the same room, even if two people ask at the same time.</p>
+            </div>
+            <div className="card reveal">
+              <h3>Cancel anytime</h3>
+              <p>Plans change? Cancel from My Bookings and the time slot frees up for someone else.</p>
+            </div>
+          </div>
         </section>
       </div>
     </>

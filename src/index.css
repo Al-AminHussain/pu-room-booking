@@ -1,10 +1,65 @@
 @import url('https://fonts.googleapis.com/css2?family=Lexend:wght@500;600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap');
 
-/* University Room Booking System — design tokens + components.
+/* Slotify — design tokens + components.
    UI/UX Pro Max: Research Lab / University Department palette
    (institutional navy + research amber), Corporate Trust pairing
    (Lexend headings + Source Sans 3 body), Minimalism & Swiss Style.
    One container width everywhere, one button family, WCAG AA. */
+
+html {
+  scroll-behavior: smooth;
+}
+
+/* Scroll reveal — only active once JS adds .js (see lib/reveal.ts), so
+   content is never hidden when JS is off. */
+.js .reveal {
+  opacity: 0;
+  transform: translateY(14px);
+  transition:
+    opacity 0.5s ease var(--reveal-delay, 0ms),
+    transform 0.5s ease var(--reveal-delay, 0ms);
+}
+.js .reveal.in-view {
+  opacity: 1;
+  transform: none;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes hero-drift {
+  from {
+    transform: scale(1.06) translateX(-1.5%);
+  }
+  to {
+    transform: scale(1.06) translateX(1.5%);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
 
 :root {
   --navy: #1e3a5f;
@@ -139,9 +194,10 @@ button {
 .brand-text {
   font-family: var(--display);
   font-weight: 600;
-  font-size: 17px;
+  font-size: 20px;
   line-height: 1.2;
   color: var(--navy);
+  white-space: nowrap;
 }
 .main-nav {
   display: flex;
@@ -164,11 +220,16 @@ button {
   box-shadow: inset 0 -3px 0 var(--navy);
   border-radius: 8px 8px 0 0;
 }
-.header-user {
+/* Auth controls live inside the nav: on desktop they sit at the end of
+   the nav row (with a divider); on mobile they move into the hamburger
+   menu and never show in the header bar. */
+.nav-auth {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 14px;
+  margin-left: 12px;
+  padding-left: 16px;
+  border-left: 1px solid var(--border);
 }
 
 /* Hero — compact and balanced: content defines the height, the heading
@@ -187,30 +248,50 @@ button {
 .hero h1 {
   font-size: clamp(32px, 4.4vw, 52px);
   letter-spacing: -0.01em;
+  animation: rise 0.6s ease both;
 }
 .hero p {
   font-size: 18px;
   color: #dbe7f3;
   max-width: 560px;
+  animation: rise 0.6s ease 0.08s both;
 }
 .hero-actions {
   display: flex;
   gap: 12px;
   flex-wrap: wrap;
   margin-top: 28px;
+  animation: rise 0.6s ease 0.16s both;
+}
+/* Layered frame behind the photo: a soft offset outline so the image
+   reads as a card floating over the navy, not a flat block. */
+.hero-photo-wrap {
+  position: relative;
+}
+.hero-photo-wrap::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translate(14px, 14px);
+  border: 2px solid rgba(255, 255, 255, 0.22);
+  border-radius: var(--radius-lg);
+  pointer-events: none;
 }
 .hero-photo {
+  position: relative;
   border-radius: var(--radius-lg);
   overflow: hidden;
   aspect-ratio: 16 / 9;
   align-self: center;
   background: var(--navy-dark);
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.35);
 }
 .hero-photo img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  animation: hero-drift 18s ease-in-out infinite alternate;
 }
 
 /* Buttons — one family: primary / outline / light / danger. Same shape,
@@ -375,18 +456,35 @@ button {
   font-size: 13px;
 }
 
+/* Room detail — two-column on desktop: the photo is a balanced landscape
+   frame next to the booking form, never a giant full-width image. */
+.detail-grid {
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: 32px;
+  align-items: start;
+  margin-top: 16px;
+}
+.back-btn {
+  margin-bottom: 4px;
+}
+
 /* Detail photo — no caption on or under it. */
 .detail-photo {
   border-radius: var(--radius-lg);
   overflow: hidden;
   background: var(--muted-bg);
-  margin: 16px 0 24px;
+  margin: 0 0 20px;
 }
 .detail-photo img {
   display: block;
   width: 100%;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 16 / 10;
   object-fit: cover;
+  transition: transform 0.4s ease;
+}
+.detail-photo:hover img {
+  transform: scale(1.02);
 }
 
 /* Badges */
@@ -541,6 +639,13 @@ table.data th {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 14px 16px;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+.stat:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
 }
 .stat strong {
   display: block;
@@ -599,6 +704,75 @@ table.data th {
   margin-bottom: 4px;
 }
 
+/* Centered confirmation popup. */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 50;
+  animation: fade-in 0.18s ease;
+}
+.modal {
+  background: var(--card);
+  border-radius: var(--radius-lg);
+  width: 100%;
+  max-width: 480px;
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  padding: 24px;
+  box-shadow: 0 24px 64px rgba(15, 23, 42, 0.25);
+  animation: modal-in 0.18s ease;
+}
+.modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.modal-head h2 {
+  margin: 0;
+  font-size: 22px;
+}
+.modal-x {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  font-size: 20px;
+  line-height: 1;
+  color: var(--muted);
+}
+.modal-x:hover {
+  background: var(--muted-bg);
+  color: var(--ink);
+}
+.modal-body {
+  margin-top: 12px;
+  color: var(--muted);
+}
+.modal-body p {
+  margin-bottom: 8px;
+}
+.modal-body p:last-child {
+  margin-bottom: 0;
+}
+.modal-body strong {
+  color: var(--ink);
+}
+.modal-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+  margin-top: 20px;
+}
+
 /* Hamburger toggle — hidden on desktop, shown at <=960px. */
 .nav-toggle {
   display: none;
@@ -622,6 +796,9 @@ table.data th {
   background: currentColor;
   border-radius: 2px;
   position: relative;
+  transition:
+    transform 0.25s ease,
+    background-color 0.2s ease;
 }
 .nav-toggle .bar::before,
 .nav-toggle .bar::after {
@@ -632,12 +809,25 @@ table.data th {
   height: 2px;
   background: currentColor;
   border-radius: 2px;
+  transition: transform 0.25s ease, top 0.25s ease;
 }
 .nav-toggle .bar::before {
   top: -6px;
 }
 .nav-toggle .bar::after {
   top: 6px;
+}
+/* Open state: the three bars morph into a cross (X). */
+.nav-toggle.open .bar {
+  background: transparent;
+}
+.nav-toggle.open .bar::before {
+  top: 0;
+  transform: rotate(45deg);
+}
+.nav-toggle.open .bar::after {
+  top: 0;
+  transform: rotate(-45deg);
 }
 .visually-hidden {
   position: absolute;
@@ -659,8 +849,22 @@ table.data th {
   .hero h1 {
     font-size: 32px;
   }
-  /* Hamburger navigation: brand + toggle on the first row, account
-     buttons wrap below, nav becomes a full-width stacked menu. */
+  .hero-photo-wrap::before {
+    transform: translate(10px, 10px);
+  }
+  .detail-grid {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+  /* Header: brand + toggle on the first row with breathing room, the
+     menu slides open below — nothing touches. */
+  .site-header .container {
+    row-gap: 12px;
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+  /* Hamburger navigation: the menu opens with a smooth slide/fade
+     (max-height + opacity) instead of appearing instantly. */
   .nav-toggle {
     display: inline-flex;
     order: 2;
@@ -669,20 +873,33 @@ table.data th {
   .brand {
     order: 1;
   }
-  .header-user {
-    order: 3;
-  }
   .main-nav {
-    display: none;
-    order: 4;
+    order: 3;
     width: 100%;
     flex-direction: column;
     align-items: stretch;
     gap: 0;
-    padding-bottom: 12px;
+    max-height: 0;
+    opacity: 0;
+    visibility: hidden;
+    overflow: hidden;
+    padding-bottom: 0;
+    transition:
+      max-height 0.35s ease,
+      opacity 0.25s ease,
+      visibility 0s linear 0.35s,
+      padding-bottom 0.35s ease;
   }
   .main-nav.open {
-    display: flex;
+    max-height: 560px;
+    opacity: 1;
+    visibility: visible;
+    padding-bottom: 12px;
+    transition:
+      max-height 0.35s ease,
+      opacity 0.3s ease,
+      visibility 0s linear 0s,
+      padding-bottom 0.35s ease;
   }
   .main-nav a {
     min-height: 44px;
@@ -692,6 +909,18 @@ table.data th {
   .main-nav a.active {
     box-shadow: inset 3px 0 0 var(--navy);
     border-radius: 0 8px 8px 0;
+  }
+  /* Auth buttons live inside the menu on mobile, separated by a rule. */
+  .nav-auth {
+    flex-direction: column;
+    align-items: stretch;
+    margin: 10px 0 0;
+    padding: 14px 0 0;
+    border-left: none;
+    border-top: 1px solid var(--border);
+  }
+  .nav-auth .btn {
+    width: 100%;
   }
 }
 @media (max-width: 640px) {
@@ -734,8 +963,21 @@ table.data th {
     min-height: 44px;
     padding: 10px 14px;
   }
+  .modal-actions {
+    flex-direction: column-reverse;
+  }
+  .modal-actions .btn {
+    width: 100%;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .js .reveal {
+    opacity: 1;
+    transform: none;
+  }
   * {
     animation: none !important;
     transition: none !important;

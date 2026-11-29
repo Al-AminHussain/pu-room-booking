@@ -27,14 +27,14 @@ export function Header() {
       <div className="container">
         <Link to="/" className="brand" onClick={closeMenu}>
           <CapMark />
-          <span className="brand-text">University Room Booking System</span>
+          <span className="brand-text">Slotify</span>
         </Link>
         <button
           type="button"
-          className="nav-toggle"
+          className={menuOpen ? 'nav-toggle open' : 'nav-toggle'}
           aria-expanded={menuOpen}
           aria-controls="main-nav"
-          aria-label="Menu"
+          aria-label={menuOpen ? 'Close menu' : 'Menu'}
           onClick={() => setMenuOpen((open) => !open)}
         >
           <span className="bar" aria-hidden="true" />
@@ -44,25 +44,26 @@ export function Header() {
           <NavLink to="/rooms" onClick={closeMenu}>Rooms</NavLink>
           {user && <NavLink to="/my-bookings" onClick={closeMenu}>My Bookings</NavLink>}
           {profile?.role === 'admin' && <NavLink to="/admin" onClick={closeMenu}>Admin</NavLink>}
-        </nav>
-        <div className="header-user">
-          {user && profile ? (
-            <>
-              <span>
-                {profile.full_name}{' '}
-                <span className="badge badge-role">{profile.role}</span>
-              </span>
-              <button type="button" className="btn btn-outline btn-sm" onClick={() => void signOut()}>
+          <div className="nav-auth">
+            {user ? (
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                onClick={() => {
+                  void signOut()
+                  closeMenu()
+                }}
+              >
                 Log out
               </button>
-            </>
-          ) : (
-            <>
-              <Link to="/login" className="btn btn-outline btn-sm">Log in</Link>
-              <Link to="/register" className="btn btn-primary btn-sm">Register</Link>
-            </>
-          )}
-        </div>
+            ) : (
+              <>
+                <Link to="/login" className="btn btn-outline btn-sm" onClick={closeMenu}>Log in</Link>
+                <Link to="/register" className="btn btn-primary btn-sm" onClick={closeMenu}>Register</Link>
+              </>
+            )}
+          </div>
+        </nav>
       </div>
     </header>
   )
