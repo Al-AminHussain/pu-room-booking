@@ -6,10 +6,12 @@ import {
   createBooking,
   fetchMyRoomBookings,
   fetchRoomByRef,
+  fetchRoomDayBusy,
+  type BusyRange,
   type MyRoomBooking,
 } from '../lib/bookings'
 import type { Room } from '../lib/types'
-import { fmtDate, toDhakaISO, todayDhaka } from '../lib/format'
+import { fmtDate, fmtTime, toDhakaISO, todayDhaka } from '../lib/format'
 import { displayRoom, roomImage } from '../lib/rooms'
 
 const TYPE_LABELS: Record<Room['room_type'], string> = {
@@ -30,6 +32,7 @@ export function RoomDetail() {
   const [end, setEnd] = useState('11:00')
   const [purpose, setPurpose] = useState('')
   const [myBookings, setMyBookings] = useState<MyRoomBooking[]>([])
+  const [busy, setBusy] = useState<BusyRange[] | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
   const [success, setSuccess] = useState(false)
@@ -75,6 +78,50 @@ export function RoomDetail() {
       alive = false
     }
   }, [roomId, userId])
+
+  // Availability calendar day: the form's selected date, or today in
+  // Dhaka when nothing is picked yet. Refetches whenever the date changes.
+  const calDay = date || todayDhaka()
+
+  // Busy ranges for the calendar day, from the room_day_busy database
+  // function. Null means the function is unavailable (migration not
+  // applied yet) — the calendar hides itself and the booking form keeps
+  // working. Advisory display only; the database exclusion constraint
+  // still makes the final decision at submission time.
+  useEffect(() => {
+    if (!roomId) return
+    let alive = true
+    fetchRoomDayBusy(roomId, calDay).then((list) => {
+      if (alive) setBusy(list)
+    })
+    return () => {
+      alive = false
+    }
+  }, [roomId, calDay])
+
+  // Hourly slots 08:00–18:00. A slot is busy when its half-open hour
+  // overlaps any busy range — the same half-open rule as the database
+  // exclusion constraint, so back-to-back times do not conflict.
+  const slotBusy = (hour: number) => {
+    if (!busy) return false
+    const slotStart = Date.parse(
+      toDhakaISO(calDay, `${String(hour).padStart(2, '0')}:00`),
+    )
+    const slotEnd = Date.parse(
+      toDhakaISO(calDay, `${String(hour + 1).padStart(2, '0')}:00`),
+    )
+    return busy.some(
+      (b) => slotStart < Date.parse(b.end_at) && slotEnd > Date.parse(b.start_at),
+    )
+  }
+
+  // A free slot fills the form: start at the slot hour, end one hour
+  // later, and the form date follows the calendar day.
+  function pickSlot(hour: number) {
+    setStart(`${String(hour).padStart(2, '0')}:00`)
+    setEnd(`${String(hour + 1).padStart(2, '0')}:00`)
+    if (date !== calDay) setDate(calDay)
+  }
 
   // Half-open overlap: an existing booking blocks the selected time when
   // the intervals share any instant; back-to-back times do not conflict.
@@ -284,6 +331,48 @@ export function RoomDetail() {
               </form>
             )}
           </div>
+
+          {busy !== null && (
+            <div className="card reveal" style={{ marginTop: 16 }}>
+              <h2>Availability</h2>
+              <p style={{ color: 'var(--muted)', marginBottom: 0 }}>
+                {fmtDate(`${calDay}T12:00:00+06:00`)}
+              </p>
+              <div className="avail-grid">
+                {[8, 9, 10, 11, 12, 13, 14, 15, 16, 17].map((hour) => {
+                  const isBusy = slotBusy(hour)
+                  const label = fmtTime(
+                    toDhakaISO(calDay, `${String(hour).padStart(2, '0')}:00`),
+                  )
+                  return (
+                    <button
+                      key={hour}
+                      type="button"
+                      className={`avail-slot${isBusy ? ' busy' : ''}`}
+                      disabled={isBusy}
+                      onClick={() => pickSlot(hour)}
+                      aria-label={
+                        isBusy
+                          ? `${label}, booked`
+                          : `${label}, free — select this hour`
+                      }
+                    >
+                      <span>{label}</span>
+                      <span>{isBusy ? 'Booked' : 'Free'}</span>
+                    </button>
+                  )
+                })}
+              </div>
+              <p className="avail-legend">
+                <span className="avail-dot free" /> Free
+                <span className="avail-dot busy" /> Booked
+              </p>
+              <p style={{ fontSize: 14, color: 'var(--muted)', marginBottom: 0 }}>
+                Tap a free hour to fill the booking form. Final availability
+                is checked by the database when you submit.
+              </p>
+            </div>
+          )}
 
           <div className="card reveal" style={{ marginTop: 16 }}>
             <h2>About this room</h2>

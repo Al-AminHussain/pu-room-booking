@@ -577,6 +577,72 @@ button {
   font-size: 15px;
 }
 
+/* Availability day grid — hourly slots for the selected date. Free slots
+   are clickable and fill the booking form; booked slots are shaded and
+   disabled. The grid only reads busy start/end times (see
+   room_day_busy); the database exclusion constraint still makes the
+   final call at submission time. */
+.avail-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+}
+.avail-slot {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  text-align: left;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+.avail-slot span:last-child {
+  font-weight: 500;
+  color: var(--success-text);
+}
+.avail-slot:hover {
+  border-color: var(--navy);
+  background: var(--bg);
+}
+.avail-slot.busy {
+  background: var(--muted-bg);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+.avail-slot.busy span:last-child {
+  color: var(--muted);
+}
+.avail-legend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0 0 8px;
+}
+.avail-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  display: inline-block;
+}
+.avail-dot.free {
+  background: var(--success-bg);
+  border: 1px solid var(--success);
+}
+.avail-dot.busy {
+  background: var(--muted-bg);
+  border: 1px solid var(--muted);
+  margin-left: 10px;
+}
+
 /* Badges */
 .badge {
   display: inline-flex;

@@ -86,6 +86,31 @@ export async function fetchMyRoomBookings(
   return (data ?? []) as MyRoomBooking[]
 }
 
+export interface BusyRange {
+  start_at: string
+  end_at: string
+}
+
+/** Busy ranges for one room on one Dhaka calendar day, from the
+ *  room_day_busy database function. Returns null when the function is
+ *  unavailable (for example the migration has not been applied yet) —
+ *  the caller hides the calendar and the booking form keeps working.
+ *  Only start/end times are returned; no user ids, no purposes. */
+export async function fetchRoomDayBusy(
+  roomId: string,
+  day: string,
+): Promise<BusyRange[] | null> {
+  const { data, error } = await supabase.rpc('room_day_busy', {
+    p_room_id: roomId,
+    p_day: day,
+  })
+  if (error) {
+    console.error('fetchRoomDayBusy failed:', error)
+    return null
+  }
+  return (data ?? []) as BusyRange[]
+}
+
 export async function createBooking(input: {
   roomId: string
   userId: string
