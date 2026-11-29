@@ -23,11 +23,114 @@ export async function fetchRooms(): Promise<Room[]> {
   return ((data ?? []) as Room[]).map(displayRoom)
 }
 
+/** Every room, including inactive ones. For the admin dashboard only —
+ *  the rooms RLS select policy shows inactive rooms to admins alone,
+ *  so a student calling this sees active rooms only. */
+export async function fetchAllRooms(): Promise<Room[]> {
+  const { data, error } = await supabase
+    .from('rooms')
+    .select('*')
+    .order('room_name')
+  if (error) throw userError('fetchAllRooms failed:', error, 'Could not load rooms.')
+  return ((data ?? []) as Room[]).map(displayRoom)
+}
+
+export interface RoomInput {
+  room_code: string
+  room_name: string
+  room_type: Room['room_type']
+  capacity: number
+  building: string | null
+  floor: string | null
+  equipment: string[]
+}
+
+/** Admin only: add a room. Admin-added rooms are real rooms, not demo
+ *  data. Requires migration 003 (admin insert policy + grant). */
+export async function createRoom(input: RoomInput): Promise<Room> {
+  const { data, error } = await supabase
+    .from('rooms')
+    .insert({
+      room_code: input.room_code,
+      room_name: input.room_name,
+      room_type: input.room_type,
+      capacity: input.capacity,
+      building: input.building,
+      floor: input.floor,
+      equipment: input.equipment,
+      is_demo: false,
+    })
+    .select('*')
+    .single()
+  if (error) {
+    // 23505 = the room_code unique constraint — another room already
+    // uses this code.
+    if (error.code === '23505') {
+      throw new Error('A room with this code already exists.')
+    }
+    throw userError('createRoom failed:', error, 'Could not add the room. Please try again.')
+  }
+  return displayRoom(data as Room)
+}
+
+export interface RoomUpdate {
+  room_name: string
+  room_type: Room['room_type']
+  capacity: number
+  building: string | null
+  floor: string | null
+  equipment: string[]
+}
+
+/** Admin only: edit a room's details. The room code is never changed
+ *  here — it is the room's identity. Requires migration 003. */
+export async function updateRoom(id: string, input: RoomUpdate): Promise<Room> {
+  const { data, error } = await supabase
+    .from('rooms')
+    .update({
+      room_name: input.room_name,
+      room_type: input.room_type,
+      capacity: input.capacity,
+      building: input.building,
+      floor: input.floor,
+      equipment: input.equipment,
+    })
+    .eq('id', id)
+    .select('*')
+    .single()
+  if (error) {
+    throw userError('updateRoom failed:', error, 'Could not save the room. Please try again.')
+  }
+  return displayRoom(data as Room)
+}
+
+/** Admin only: deactivate or reactivate a room. This changes only the
+ *  is_active flag — no booking record is touched, and the existing
+ *  insert trigger blocks new bookings for an inactive room. Requires
+ *  migration 003. */
+export async function setRoomActive(id: string, isActive: boolean): Promise<Room> {
+  const { data, error } = await supabase
+    .from('rooms')
+    .update({ is_active: isActive })
+    .eq('id', id)
+    .select('*')
+    .single()
+  if (error) {
+    throw userError(
+      'setRoomActive failed:',
+      error,
+      isActive ? 'Could not reactivate the room. Please try again.' : 'Could not deactivate the room. Please try again.',
+    )
+  }
+  return displayRoom(data as Room)
+}
+
 export async function fetchRoom(id: string): Promise<Room | null> {
   const { data, error } = await supabase
     .from('rooms')
     .select('*')
     .eq('id', id)
+    .eq('is_active', true)
     .maybeSingle()
   if (error) throw userError('fetchRoom failed:', error, 'Could not load this room.')
   const room = (data as Room | null) ?? null

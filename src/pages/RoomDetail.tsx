@@ -194,7 +194,7 @@ export function RoomDetail() {
   if (!room) {
     return (
       <div className="page container">
-        <div className="empty">Room not found.</div>
+        <div className="empty">This room is not available.</div>
         <Link to="/rooms" className="btn btn-outline btn-sm back-btn">← Back to rooms</Link>
       </div>
     )

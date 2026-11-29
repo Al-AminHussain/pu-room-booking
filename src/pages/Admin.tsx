@@ -8,6 +8,7 @@ import type { BookingStatus } from '../lib/types'
 import { fmtDate, fmtTime } from '../lib/format'
 import { StatusBadge } from '../components/StatusBadge'
 import { ConfirmModal } from '../components/ConfirmModal'
+import { AdminRooms } from '../components/AdminRooms'
 
 type Filter = BookingStatus | 'all'
 
@@ -24,6 +25,7 @@ export function Admin() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [filter, setFilter] = useState<Filter>('pending')
+  const [tab, setTab] = useState<'bookings' | 'rooms'>('bookings')
   const [notes, setNotes] = useState<Record<string, string>>({})
   const [actingId, setActingId] = useState<string | null>(null)
   const [confirm, setConfirm] = useState<{
@@ -78,13 +80,37 @@ export function Admin() {
 
   return (
     <div className="page container">
-      <h1>Admin — Booking requests</h1>
-      <p>
-        Review student booking requests. Only pending requests can be approved
-        or rejected.
-      </p>
+      <h1>{tab === 'bookings' ? 'Admin — Booking requests' : 'Admin — Rooms'}</h1>
 
-      <div className="stat-row">
+      <div className="filter-bar" role="group" aria-label="Admin sections">
+        <button
+          type="button"
+          className="btn btn-outline btn-sm"
+          aria-pressed={tab === 'bookings'}
+          onClick={() => setTab('bookings')}
+        >
+          Booking requests
+        </button>
+        <button
+          type="button"
+          className="btn btn-outline btn-sm"
+          aria-pressed={tab === 'rooms'}
+          onClick={() => setTab('rooms')}
+        >
+          Rooms
+        </button>
+      </div>
+
+      {tab === 'rooms' ? (
+        <AdminRooms />
+      ) : (
+        <>
+          <p>
+            Review student booking requests. Only pending requests can be
+            approved or rejected.
+          </p>
+
+          <div className="stat-row">
         <div className="stat"><strong>{counts.pending}</strong><span>Pending</span></div>
         <div className="stat"><strong>{counts.approved}</strong><span>Approved</span></div>
         <div className="stat"><strong>{counts.rejected}</strong><span>Rejected</span></div>
@@ -224,6 +250,8 @@ export function Admin() {
               : 'The student will see this booking as rejected.'}
           </p>
         </ConfirmModal>
+      )}
+        </>
       )}
     </div>
   )
