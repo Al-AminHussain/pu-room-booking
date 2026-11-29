@@ -23,21 +23,6 @@ begin
 end;
 $$;
 
--- Admin check used inside RLS policies. SECURITY DEFINER so it can read
--- profiles without recursing into the profiles RLS policies.
-create or replace function public.is_admin()
-returns boolean
-language sql
-stable
-security definer
-set search_path = public
-as $$
-  select exists (
-    select 1 from public.profiles
-    where id = auth.uid() and role = 'admin'
-  );
-$$;
-
 -- ---------------------------------------------------------------------------
 -- profiles: one row per Supabase Auth user
 -- ---------------------------------------------------------------------------
@@ -218,6 +203,24 @@ drop trigger if exists bookings_enforce_update on public.bookings;
 create trigger bookings_enforce_update
   before update on public.bookings
   for each row execute function public.enforce_booking_update();
+
+-- Admin check used inside RLS policies. SECURITY DEFINER so it can read
+-- profiles without recursing into the profiles RLS policies.
+-- NOTE: this must stay AFTER the profiles table is created. SQL-language
+-- functions are validated at creation time, so referencing public.profiles
+-- before the table exists fails with 42P01.
+create or replace function public.is_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1 from public.profiles
+    where id = auth.uid() and role = 'admin'
+  );
+$$;
 
 -- ---------------------------------------------------------------------------
 -- Row Level Security
