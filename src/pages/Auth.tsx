@@ -162,10 +162,6 @@ export function AdminLogin() {
 
   return (
     <AuthCard title="Admin sign in">
-      <p style={{ color: 'var(--muted)', fontSize: 14 }}>
-        Administrators only. Admin accounts are created by the project owner
-        in Supabase — never through public registration.
-      </p>
       <form className="form" onSubmit={onSubmit}>
         {error && (
           <div className="alert alert-error" role="alert">{error}</div>
@@ -329,10 +325,6 @@ export function Register() {
 
   return (
     <AuthCard title="Register as a student">
-      <p style={{ color: 'var(--muted)', fontSize: 14 }}>
-        New accounts are students. Admin accounts are created only by the
-        project owner in the Supabase dashboard — never through this form.
-      </p>
       <form className="form" onSubmit={onSubmit}>
         {error && (
           <div className="alert alert-error" role="alert">{error}</div>
