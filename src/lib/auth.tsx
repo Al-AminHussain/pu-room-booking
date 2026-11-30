@@ -32,6 +32,12 @@ function friendlyAuthError(message: string): string {
   if (/rate.?limit|too many|429/i.test(message)) {
     return 'Too many requests right now. Please wait a few minutes and try again.'
   }
+  // A second account can never be created with the same email — Supabase
+  // rejects it (422 "User already registered", no session). Say so
+  // plainly instead of showing the raw error.
+  if (/already registered/i.test(message)) {
+    return 'An account with this email already exists. Please log in instead.'
+  }
   return message
 }
 
