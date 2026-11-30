@@ -107,7 +107,15 @@ export function MyBookings() {
           <article key={b.id} className="card">
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
               <h3 style={{ margin: 0 }}>{b.rooms?.room_name ?? 'Room'}</h3>
-              <StatusBadge status={b.status} />
+              {/* Display only: a requested cancellation reads as
+                  "Cancellation pending" — the stored status stays
+                  "approved" until the admin decides, so the room
+                  stays blocked. */}
+              {b.cancel_requested && b.status === 'approved' ? (
+                <span className="badge badge-pending">Cancellation pending</span>
+              ) : (
+                <StatusBadge status={b.status} />
+              )}
             </div>
             <dl className="kv" style={{ marginTop: 12 }}>
               <dt>Date</dt>
@@ -127,7 +135,7 @@ export function MyBookings() {
               <div style={{ marginTop: 12 }}>
                 {b.cancel_requested && b.status === 'approved' ? (
                   <p style={{ color: 'var(--muted)', fontSize: 14, margin: 0 }}>
-                    Cancellation requested — waiting for admin approval.
+                    Waiting for admin approval.
                   </p>
                 ) : (
                   <button
