@@ -20,7 +20,7 @@ Live demo: https://roompilot-app.vercel.app/
 2. **Check availability** — pick a date and see the day's availability grid. Free hours are open, booked hours are marked. Tap a free hour and the booking form fills itself in.
 3. **Send a request** — choose a time and write the purpose. If the room is already requested or approved for that time, the request is blocked with a clear message — the same room can never be double-booked.
 4. **Admin reviews** — an admin approves or rejects the request, with a note.
-5. **Manage your bookings** — see every request in My Bookings, search through them, and cancel a pending request instantly. Cancelling an approved booking sends a cancellation request to an admin for approval. You can also withdraw a cancellation request if plans change.
+5. **Manage your bookings** — see every request in My Bookings, search through them, and send a cancellation request for any booking — pending or approved — which an admin approves or declines. You can also withdraw a cancellation request if plans change.
 6. **Manage your account** — see your profile (name, email, role and student ID). Registration needs no email confirmation — create an account and start booking right away. If you forget your password, reset it by email from the login page.
 
 ## What students can do
@@ -30,7 +30,7 @@ Live demo: https://roompilot-app.vercel.app/
 - Pick a date and see the day's availability grid — tap a free hour to fill the booking form
 - Send a booking request with a purpose
 - See all their bookings in My Bookings, with the current status, and search through them by room, purpose or status
-- Cancel a pending booking instantly, or send a cancellation request for an approved booking — an admin approves or declines it — and withdraw a cancellation request if plans change
+- Send a cancellation request for any booking — pending or approved — an admin approves or declines it — and withdraw a cancellation request if plans change
 - Get a clear message when a time is already taken — overlapping requests are blocked, so a room is never double-booked. If you already have a request for the same room and time, the page warns you before you submit
 - See your profile — name, email, role and student ID
 
