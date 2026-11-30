@@ -1,9 +1,9 @@
-@import url('https://fonts.googleapis.com/css2?family=Lexend:wght@500;600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Serif+Text:ital@0;1&family=DM+Sans:wght@400;500;600;700&display=swap');
 
 /* Roompilot — design tokens + components.
    UI/UX Pro Max: Research Lab / University Department palette
    (institutional navy + research amber), Corporate Trust pairing
-   (Lexend headings + Source Sans 3 body), Minimalism & Swiss Style.
+   (DM Serif Text headings + DM Sans body), Minimalism & Swiss Style.
    One container width everywhere, one button family, WCAG AA. */
 
 html {
@@ -89,8 +89,8 @@ html {
   --info-text: #1e3a8a;
   --radius: 10px;
   --radius-lg: 16px;
-  --sans: "Source Sans 3", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --display: "Lexend", "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --sans: "DM Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --display: "DM Serif Text", Georgia, "Times New Roman", serif;
   --header-h: 72px;
   --container: 1200px;
 }
