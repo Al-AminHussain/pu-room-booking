@@ -22,9 +22,11 @@ export function Profile() {
             <strong>Student ID:</strong> {profile.student_id}
           </p>
         )}
-        <p style={{ fontSize: 14 }}>
-          <Link to="/forgot-password">Reset your password by email</Link>
-        </p>
+        {profile?.role !== 'admin' && (
+          <p style={{ fontSize: 14 }}>
+            <Link to="/forgot-password">Reset your password by email</Link>
+          </p>
+        )}
       </div>
     </div>
   )
