@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { getCurrentProfile, useAuth } from '../lib/auth'
 import { isDisposableEmail } from '../lib/disposableEmail'
@@ -224,9 +224,35 @@ export function Register() {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const strength = PASSWORD_CHECKS.reduce((n, c) => n + (c.test(password) ? 1 : 0), 0)
+  // Anti-spam cooldown: after ANY submit attempt the button stays disabled
+  // for 30 seconds. One timer per submit; typing never resets it.
+  const [cooldown, setCooldown] = useState(0)
+  const cooldownLeft = useRef(0)
+  const cooldownTimer = useRef<ReturnType<typeof setInterval> | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (cooldownTimer.current) clearInterval(cooldownTimer.current)
+    }
+  }, [])
+
+  function startCooldown() {
+    if (cooldownTimer.current) return
+    cooldownLeft.current = 30
+    setCooldown(30)
+    cooldownTimer.current = setInterval(() => {
+      cooldownLeft.current -= 1
+      setCooldown(cooldownLeft.current)
+      if (cooldownLeft.current <= 0 && cooldownTimer.current) {
+        clearInterval(cooldownTimer.current)
+        cooldownTimer.current = null
+      }
+    }, 1000)
+  }
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
+    startCooldown()
     setError(null)
     if (fullName.trim().length < 2) {
       setError('Please enter your full name.')
@@ -325,8 +351,8 @@ export function Register() {
           )}
         </div>
         <div>
-          <button type="submit" className="btn btn-primary" disabled={busy}>
-            {busy ? 'Creating account…' : 'Create account'}
+          <button type="submit" className="btn btn-primary" disabled={busy || cooldown > 0}>
+            {busy ? 'Creating account…' : cooldown > 0 ? `Wait ${cooldown}s…` : 'Create account'}
           </button>
         </div>
         <p style={{ fontSize: 14 }}>
