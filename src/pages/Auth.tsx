@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { getCurrentProfile, useAuth } from '../lib/auth'
+import { isDisposableEmail } from '../lib/disposableEmail'
 
 function AuthCard({
   title,
@@ -20,21 +21,31 @@ function AuthCard({
 }
 
 export function Login() {
-  const { signIn } = useAuth()
+  const { signIn, resendConfirmation } = useAuth()
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [notConfirmed, setNotConfirmed] = useState(false)
+  const [resent, setResent] = useState(false)
+  const [resendBusy, setResendBusy] = useState(false)
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
     setError(null)
+    setNotConfirmed(false)
+    setResent(false)
     setBusy(true)
     const err = await signIn(email.trim(), password)
     setBusy(false)
     if (err) {
-      setError(err)
+      if (err === 'EMAIL_NOT_CONFIRMED') {
+        setNotConfirmed(true)
+        setError('Please confirm your email first — check your inbox for the confirmation link.')
+      } else {
+        setError(err)
+      }
       return
     }
     // Read the role fresh from the profiles table (trusted source): admins
@@ -43,11 +54,39 @@ export function Login() {
     navigate(freshProfile?.role === 'admin' ? '/office-7k2' : '/dashboard')
   }
 
+  async function onResend() {
+    setResendBusy(true)
+    const err = await resendConfirmation(email.trim())
+    setResendBusy(false)
+    if (err) {
+      setError(err)
+      return
+    }
+    setResent(true)
+  }
+
   return (
     <AuthCard title="Log in">
       <form className="form" onSubmit={onSubmit}>
         {error && (
           <div className="alert alert-error" role="alert">{error}</div>
+        )}
+        {notConfirmed && (
+          <div style={{ marginTop: 8 }}>
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              disabled={resendBusy || resent}
+              onClick={() => void onResend()}
+            >
+              {resendBusy ? 'Sending…' : resent ? 'Confirmation email sent' : 'Resend confirmation email'}
+            </button>
+            {resent && (
+              <p className="hint" style={{ marginTop: 6 }} role="status">
+                Confirmation email sent — check your inbox.
+              </p>
+            )}
+          </div>
         )}
         <div className="field">
           <label htmlFor="login-email">Email</label>
@@ -99,7 +138,10 @@ export function AdminLogin() {
     const err = await signIn(email.trim(), password)
     if (err) {
       setBusy(false)
-      setError(err)
+      // Never show the internal EMAIL_NOT_CONFIRMED marker here.
+      setError(err === 'EMAIL_NOT_CONFIRMED'
+        ? 'Please confirm your email first — check your inbox for the confirmation link.'
+        : err)
       return
     }
     // Verify the role from the profiles table (trusted source) before
@@ -160,6 +202,19 @@ export function AdminLogin() {
   )
 }
 
+/** Password strength: one point per requirement met. */
+const PASSWORD_CHECKS = [
+  { label: '8+ characters', test: (pw: string) => pw.length >= 8 },
+  { label: 'Uppercase and lowercase', test: (pw: string) => /[a-z]/.test(pw) && /[A-Z]/.test(pw) },
+  { label: 'A number', test: (pw: string) => /\d/.test(pw) },
+  { label: 'A symbol', test: (pw: string) => /[^A-Za-z0-9]/.test(pw) },
+]
+
+// Score 0–4; index 0 and 1 are both Weak so a 1-point password is not
+// flattered with "Fair".
+const STRENGTH_LABELS = ['Weak', 'Weak', 'Fair', 'Good', 'Strong']
+const STRENGTH_COLORS = ['#c0392b', '#c0392b', '#e67e22', '#7a9e1d', '#1e7b34']
+
 export function Register() {
   const { signUp } = useAuth()
   const navigate = useNavigate()
@@ -168,6 +223,7 @@ export function Register() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const strength = PASSWORD_CHECKS.reduce((n, c) => n + (c.test(password) ? 1 : 0), 0)
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
@@ -178,6 +234,10 @@ export function Register() {
     }
     if (password.length < 8) {
       setError('Password must be at least 8 characters.')
+      return
+    }
+    if (isDisposableEmail(email.trim())) {
+      setError('Temporary email addresses are not allowed. Please use a permanent email address.')
       return
     }
     setBusy(true)
@@ -232,7 +292,37 @@ export function Register() {
             onChange={(e) => setPassword(e.target.value)}
             required
           />
-          <p className="hint">At least 8 characters.</p>
+          {password.length > 0 && (
+            <div style={{ marginTop: 8 }}>
+              <div style={{ display: 'flex', gap: 4 }} aria-hidden="true">
+                {[0, 1, 2, 3].map((i) => (
+                  <span
+                    key={i}
+                    style={{
+                      flex: 1,
+                      height: 6,
+                      borderRadius: 3,
+                      background: i < strength ? STRENGTH_COLORS[strength] : 'var(--border, #e0e0e0)',
+                    }}
+                  />
+                ))}
+              </div>
+              <p className="hint" style={{ marginTop: 6 }}>
+                Password strength: <strong>{STRENGTH_LABELS[strength]}</strong>
+              </p>
+              <p className="hint" style={{ marginTop: 2 }}>
+                {PASSWORD_CHECKS.map((c, i) => (
+                  <span key={c.label}>
+                    {i > 0 && ' · '}
+                    <span style={c.test(password) ? undefined : { color: 'var(--muted)' }}>
+                      {c.test(password) ? '✓ ' : ''}
+                      {c.label}
+                    </span>
+                  </span>
+                ))}
+              </p>
+            </div>
+          )}
         </div>
         <div>
           <button type="submit" className="btn btn-primary" disabled={busy}>

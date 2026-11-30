@@ -16,6 +16,7 @@ interface AuthState {
   loading: boolean
   signUp: (email: string, password: string, fullName: string) => Promise<string | null>
   signIn: (email: string, password: string) => Promise<string | null>
+  resendConfirmation: (email: string) => Promise<string | null>
   signOut: () => Promise<void>
 }
 
@@ -67,7 +68,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
-      options: { data: { full_name: fullName } },
+      options: {
+        data: { full_name: fullName },
+        // The confirmation email must bring the user back to this site,
+        // not to the default Supabase URL.
+        emailRedirectTo: window.location.origin + '/',
+      },
     })
     if (error) return error.message
     const newUser = data.user
@@ -75,21 +81,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!data.session) {
       return 'Account created. Please check your email to confirm it, then log in.'
     }
-    // Create the profile with the default student role. The database only
-    // allows role = 'student' here; admin promotion happens in the dashboard.
-    const { error: profileError } = await supabase.from('profiles').insert({
-      id: newUser.id,
-      full_name: fullName,
-      role: 'student',
-    })
-    if (profileError) {
-      // A profile may already exist (e.g. re-registration); reload it.
-      const existing = await loadProfile(newUser.id)
-      if (!existing) return 'Account created but the profile could not be saved. Please contact an administrator.'
-      setProfile(existing)
-    } else {
-      setProfile(await loadProfile(newUser.id))
-    }
+    // The profile is created by the database trigger (handle_new_user);
+    // the client only loads it.
+    setProfile(await loadProfile(newUser.id))
     return null
   }
 
@@ -98,9 +92,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       email,
       password,
     })
-    if (error) return 'Invalid email or password.'
+    // Unconfirmed email is the one failure the login page must tell apart
+    // from a wrong password, so it can offer to resend the confirmation
+    // email. Every other failure keeps the generic message.
+    if (error) {
+      if (/not confirmed/i.test(error.message)) return 'EMAIL_NOT_CONFIRMED'
+      return 'Invalid email or password.'
+    }
     const u = data.user
     if (u) setProfile(await loadProfile(u.id))
+    return null
+  }
+
+  async function resendConfirmation(email: string): Promise<string | null> {
+    const { error } = await supabase.auth.resend({
+      type: 'signup',
+      email,
+    })
+    if (error) return error.message
     return null
   }
 
@@ -112,7 +121,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, profile, loading, signUp, signIn, signOut }}
+      value={{ user, profile, loading, signUp, signIn, resendConfirmation, signOut }}
     >
       {children}
     </AuthContext.Provider>
