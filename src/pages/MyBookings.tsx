@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '../lib/auth'
-import { cancelBooking, fetchMyBookings, requestCancellation, type MyBooking } from '../lib/bookings'
+import { cancelBooking, fetchMyBookings, requestCancellation, withdrawCancellationRequest, type MyBooking } from '../lib/bookings'
 import { cleanCode } from '../lib/rooms'
 import { fmtDate, fmtTime } from '../lib/format'
 import { StatusBadge } from '../components/StatusBadge'
@@ -15,6 +15,8 @@ export function MyBookings() {
   const [query, setQuery] = useState('')
   const [cancellingId, setCancellingId] = useState<string | null>(null)
   const [cancelTarget, setCancelTarget] = useState<MyBooking | null>(null)
+  const [withdrawingId, setWithdrawingId] = useState<string | null>(null)
+  const [withdrawTarget, setWithdrawTarget] = useState<MyBooking | null>(null)
 
   const load = useCallback(async () => {
     if (!user) return
@@ -70,6 +72,23 @@ export function MyBookings() {
       setError(err instanceof Error ? err.message : 'Could not cancel the booking.')
     } finally {
       setCancellingId(null)
+    }
+  }
+
+  /** Runs only after the student confirms in the popup. Withdrawing
+   *  takes the cancellation request back — the booking stays approved
+   *  (or pending), only the request is cleared. */
+  async function onConfirmWithdraw() {
+    if (!withdrawTarget) return
+    setWithdrawingId(withdrawTarget.id)
+    try {
+      await withdrawCancellationRequest(withdrawTarget.id)
+      setWithdrawTarget(null)
+      await load()
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Could not withdraw the cancellation request.')
+    } finally {
+      setWithdrawingId(null)
     }
   }
 
@@ -133,10 +152,22 @@ export function MyBookings() {
             </dl>
             {(b.status === 'pending' || b.status === 'approved') && (
               <div style={{ marginTop: 12 }}>
-                {b.cancel_requested && b.status === 'approved' ? (
-                  <p style={{ color: 'var(--muted)', fontSize: 14, margin: 0 }}>
-                    Waiting for admin approval.
-                  </p>
+                {b.cancel_requested ? (
+                  <div>
+                    {b.status === 'approved' && (
+                      <p style={{ color: 'var(--muted)', fontSize: 14, margin: '0 0 8px' }}>
+                        Waiting for admin approval.
+                      </p>
+                    )}
+                    <button
+                      type="button"
+                      className="btn btn-outline btn-sm"
+                      disabled={withdrawingId === b.id}
+                      onClick={() => setWithdrawTarget(b)}
+                    >
+                      {withdrawingId === b.id ? 'Withdrawing…' : 'Withdraw cancellation request'}
+                    </button>
+                  </div>
                 ) : (
                   <button
                     type="button"
@@ -188,6 +219,30 @@ export function MyBookings() {
             {cancelTarget.status === 'approved'
               ? 'This booking is already approved, so the cancellation goes to an admin for approval. The room stays booked until the admin approves.'
               : 'The time slot will free up for someone else.'}
+          </p>
+        </ConfirmModal>
+      )}
+      {withdrawTarget && (
+        <ConfirmModal
+          title="Withdraw cancellation request?"
+          confirmLabel="Withdraw request"
+          busy={withdrawingId === withdrawTarget.id}
+          onConfirm={() => void onConfirmWithdraw()}
+          onClose={() => setWithdrawTarget(null)}
+        >
+          <p>
+            <strong>{withdrawTarget.rooms?.room_name ?? 'Room'}</strong>
+          </p>
+          <p>
+            {fmtDate(withdrawTarget.start_at)},{' '}
+            {fmtTime(withdrawTarget.start_at)} – {fmtTime(withdrawTarget.end_at)}{' '}
+            (Bangladesh time)
+          </p>
+          <p>Purpose: {withdrawTarget.purpose}</p>
+          <p>
+            The booking stays{' '}
+            {withdrawTarget.status === 'approved' ? 'approved' : 'pending'} — only
+            the cancellation request is taken back.
           </p>
         </ConfirmModal>
       )}

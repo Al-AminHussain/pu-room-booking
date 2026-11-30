@@ -387,6 +387,24 @@ export async function requestCancellation(id: string): Promise<void> {
   }
 }
 
+/** Student: withdraw a cancellation request they sent earlier. The
+ *  status does not change — an approved booking goes back to plain
+ *  "Approved". The trigger clears the request time. Requires
+ *  migration 009. */
+export async function withdrawCancellationRequest(id: string): Promise<void> {
+  const { error } = await supabase
+    .from('bookings')
+    .update({ cancel_requested: false, cancel_requested_at: null })
+    .eq('id', id)
+  if (error) {
+    throw userError(
+      'withdrawCancellationRequest failed:',
+      error,
+      'Could not withdraw the cancellation request. Please try again.',
+    )
+  }
+}
+
 export type AdminBooking = Booking & {
   rooms: Pick<Room, 'room_name' | 'room_code' | 'room_type'> | null
   profiles: { full_name: string } | null
