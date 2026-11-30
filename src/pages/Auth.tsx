@@ -73,6 +73,9 @@ export function Login() {
         )}
         {notConfirmed && (
           <div style={{ marginTop: 8 }}>
+            <p className="hint" style={{ marginBottom: 8 }}>
+              Didn't get the email? You can resend it.
+            </p>
             <button
               type="button"
               className="btn btn-outline btn-sm"
