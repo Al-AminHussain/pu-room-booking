@@ -13,6 +13,7 @@ export function ResetPassword() {
   const { updatePassword, signOut } = useAuth()
   const navigate = useNavigate()
   const [status, setStatus] = useState<'checking' | 'ready' | 'invalid'>('checking')
+  const [email, setEmail] = useState<string | null>(null)
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -20,27 +21,50 @@ export function ResetPassword() {
   const strength = PASSWORD_CHECKS.reduce((n, c) => n + (c.test(password) ? 1 : 0), 0)
 
   // The recovery link brings the user back with a session (type=recovery
-  // in the URL hash). The password form is never shown without one.
+  // in the URL hash). The password form is shown only for a real recovery
+  // landing — a signed-in user visiting this page directly gets the
+  // invalid state, never the form.
   useEffect(() => {
     let alive = true
     let timer: ReturnType<typeof setTimeout> | null = null
+    const isRecoveryLanding = window.location.hash.includes('type=recovery')
+
+    function showForm(session: { user: { email?: string } } | null) {
+      if (!alive || !session) return
+      if (timer) clearTimeout(timer)
+      if (session.user.email) setEmail(session.user.email)
+      setStatus('ready')
+    }
+
+    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!alive) return
+      if (event === 'PASSWORD_RECOVERY' && session) {
+        showForm(session)
+      }
+    })
+
+    if (!isRecoveryLanding) {
+      // Not a recovery landing: refuse immediately, even if a session
+      // exists. No grace period, no form. The PASSWORD_RECOVERY listener
+      // above stays live, so a genuine recovery session arriving late
+      // can still open the form.
+      setStatus('invalid')
+      return () => {
+        alive = false
+        listener.subscription.unsubscribe()
+      }
+    }
+
     supabase.auth.getSession().then(({ data }) => {
       if (!alive) return
       if (data.session) {
-        setStatus('ready')
+        showForm(data.session)
       } else {
         // Give the recovery event a moment to arrive before declaring
         // the link invalid.
         timer = setTimeout(() => {
           if (alive) setStatus('invalid')
         }, 1000)
-      }
-    })
-    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
-      if (!alive) return
-      if (event === 'PASSWORD_RECOVERY' && session) {
-        if (timer) clearTimeout(timer)
-        setStatus('ready')
       }
     })
     return () => {
@@ -97,6 +121,11 @@ export function ResetPassword() {
 
   return (
     <AuthCard title="Reset password">
+      {email && (
+        <p className="hint" style={{ marginBottom: 12 }}>
+          Resetting password for {email}
+        </p>
+      )}
       <form className="form" onSubmit={onSubmit}>
         {error && (
           <div className="alert alert-error" role="alert">{error}</div>
