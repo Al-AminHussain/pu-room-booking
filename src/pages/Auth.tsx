@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { getCurrentProfile, useAuth } from '../lib/auth'
-import { isDisposableEmail } from '../lib/disposableEmail'
 
 export function AuthCard({
   title,
@@ -283,10 +282,6 @@ export function Register() {
     }
     if (password.length < 8) {
       setError('Password must be at least 8 characters.')
-      return
-    }
-    if (isDisposableEmail(email.trim())) {
-      setError('Temporary email addresses are not allowed. Please use a permanent email address.')
       return
     }
     // The cooldown starts only after validation passes, so a typo does
