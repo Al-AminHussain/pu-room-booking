@@ -18,10 +18,11 @@ interface AuthState {
     email: string,
     password: string,
     fullName: string,
+    captchaToken?: string,
   ) => Promise<{ error: string | null; needsConfirmation: boolean }>
-  signIn: (email: string, password: string) => Promise<string | null>
+  signIn: (email: string, password: string, captchaToken?: string) => Promise<string | null>
   resendConfirmation: (email: string) => Promise<string | null>
-  requestPasswordReset: (email: string) => Promise<string | null>
+  requestPasswordReset: (email: string, captchaToken?: string) => Promise<string | null>
   updatePassword: (password: string) => Promise<string | null>
   signOut: () => Promise<void>
 }
@@ -85,6 +86,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     email: string,
     password: string,
     fullName: string,
+    captchaToken?: string,
   ): Promise<{ error: string | null; needsConfirmation: boolean }> {
     const { data, error } = await supabase.auth.signUp({
       email,
@@ -94,6 +96,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // The confirmation email must bring the user back to this site,
         // not to the default Supabase URL.
         emailRedirectTo: window.location.origin + '/',
+        // Turnstile token, sent only when the widget produced one.
+        // Supabase ignores it until CAPTCHA enforcement is turned on.
+        ...(captchaToken ? { captchaToken } : {}),
       },
     })
     if (error) return { error: friendlyAuthError(error.message), needsConfirmation: false }
@@ -110,10 +115,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { error: null, needsConfirmation: false }
   }
 
-  async function signIn(email: string, password: string): Promise<string | null> {
+  async function signIn(email: string, password: string, captchaToken?: string): Promise<string | null> {
     const { data, error } = await supabase.auth.signInWithPassword({
       email,
       password,
+      ...(captchaToken ? { options: { captchaToken } } : {}),
     })
     // Unconfirmed email is the one failure the login page must tell apart
     // from a wrong password, so it can offer to resend the confirmation
@@ -136,9 +142,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return null
   }
 
-  async function requestPasswordReset(email: string): Promise<string | null> {
+  async function requestPasswordReset(email: string, captchaToken?: string): Promise<string | null> {
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: window.location.origin + '/reset-password',
+      ...(captchaToken ? { captchaToken } : {}),
     })
     if (!error) return null
     // Only a rate limit is ever shown. GoTrue already answers an

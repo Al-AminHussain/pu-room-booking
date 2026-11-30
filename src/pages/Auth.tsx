@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { getCurrentProfile, useAuth } from '../lib/auth'
+import { CAPTCHA_ENABLED, TurnstileWidget } from '../components/TurnstileWidget'
 
 export function AuthCard({
   title,
@@ -32,6 +33,16 @@ export function Login() {
   const [notConfirmed, setNotConfirmed] = useState(false)
   const [resent, setResent] = useState(false)
   const [resendBusy, setResendBusy] = useState(false)
+  // Turnstile token: the submit button stays disabled until the widget
+  // produces one (only when a site key is configured). Tokens are
+  // single-use — every attempt clears the token and resets the widget.
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null)
+  const [captchaReset, setCaptchaReset] = useState(0)
+
+  function resetCaptcha() {
+    setCaptchaToken(null)
+    setCaptchaReset((n) => n + 1)
+  }
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
@@ -39,8 +50,9 @@ export function Login() {
     setNotConfirmed(false)
     setResent(false)
     setBusy(true)
-    const err = await signIn(email.trim(), password)
+    const err = await signIn(email.trim(), password, captchaToken ?? undefined)
     setBusy(false)
+    resetCaptcha()
     if (err) {
       if (err === 'EMAIL_NOT_CONFIRMED') {
         setNotConfirmed(true)
@@ -123,8 +135,9 @@ export function Login() {
         <p style={{ fontSize: 14 }}>
           <Link to="/forgot-password">Forgot Password?</Link>
         </p>
+        <TurnstileWidget onToken={setCaptchaToken} resetKey={captchaReset} />
         <div>
-          <button type="submit" className="btn btn-primary" disabled={busy}>
+          <button type="submit" className="btn btn-primary" disabled={busy || (CAPTCHA_ENABLED && !captchaToken)}>
             {busy ? 'Logging in…' : 'Log in'}
           </button>
         </div>
@@ -143,14 +156,25 @@ export function AdminLogin() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  // Turnstile token: the submit button stays disabled until the widget
+  // produces one (only when a site key is configured). Tokens are
+  // single-use — every attempt clears the token and resets the widget.
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null)
+  const [captchaReset, setCaptchaReset] = useState(0)
+
+  function resetCaptcha() {
+    setCaptchaToken(null)
+    setCaptchaReset((n) => n + 1)
+  }
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
     setError(null)
     setBusy(true)
-    const err = await signIn(email.trim(), password)
+    const err = await signIn(email.trim(), password, captchaToken ?? undefined)
     if (err) {
       setBusy(false)
+      resetCaptcha()
       // Never show the internal EMAIL_NOT_CONFIRMED marker here.
       setError(err === 'EMAIL_NOT_CONFIRMED'
         ? 'Please confirm your email first — check your inbox for the confirmation link.'
@@ -162,6 +186,7 @@ export function AdminLogin() {
     // and signed out again — never let through to /office-7k2.
     const freshProfile = await getCurrentProfile()
     setBusy(false)
+    resetCaptcha()
     if (freshProfile?.role === 'admin') {
       navigate('/office-7k2')
       return
@@ -198,8 +223,9 @@ export function AdminLogin() {
             required
           />
         </div>
+        <TurnstileWidget onToken={setCaptchaToken} resetKey={captchaReset} />
         <div>
-          <button type="submit" className="btn btn-primary" disabled={busy}>
+          <button type="submit" className="btn btn-primary" disabled={busy || (CAPTCHA_ENABLED && !captchaToken)}>
             {busy ? 'Signing in…' : 'Sign in as admin'}
           </button>
         </div>
@@ -250,6 +276,16 @@ export function Register() {
   const [cooldown, setCooldown] = useState(0)
   const cooldownLeft = useRef(0)
   const cooldownTimer = useRef<ReturnType<typeof setInterval> | null>(null)
+  // Turnstile token: the submit button stays disabled until the widget
+  // produces one (only when a site key is configured). Tokens are
+  // single-use — every attempt clears the token and resets the widget.
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null)
+  const [captchaReset, setCaptchaReset] = useState(0)
+
+  function resetCaptcha() {
+    setCaptchaToken(null)
+    setCaptchaReset((n) => n + 1)
+  }
 
   useEffect(() => {
     return () => {
@@ -288,8 +324,9 @@ export function Register() {
     // not cost the user 30 seconds.
     startCooldown()
     setBusy(true)
-    const result = await signUp(email.trim(), password, fullName.trim())
+    const result = await signUp(email.trim(), password, fullName.trim(), captchaToken ?? undefined)
     setBusy(false)
+    resetCaptcha()
     if (result.error) {
       setError(result.error)
       return
@@ -428,7 +465,8 @@ export function Register() {
           </div>
         ) : (
           <div>
-            <button type="submit" className="btn btn-primary" disabled={busy || cooldown > 0}>
+            <TurnstileWidget onToken={setCaptchaToken} resetKey={captchaReset} />
+            <button type="submit" className="btn btn-primary" disabled={busy || cooldown > 0 || (CAPTCHA_ENABLED && !captchaToken)}>
               {busy ? 'Creating account…' : cooldown > 0 ? `Wait ${cooldown}s…` : 'Create account'}
             </button>
           </div>

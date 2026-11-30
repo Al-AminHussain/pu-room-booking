@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { AuthCard } from './Auth'
 import { useAuth } from '../lib/auth'
+import { CAPTCHA_ENABLED, TurnstileWidget } from '../components/TurnstileWidget'
 
 export function ForgotPassword() {
   const { requestPasswordReset } = useAuth()
@@ -14,6 +15,16 @@ export function ForgotPassword() {
   const [cooldown, setCooldown] = useState(0)
   const cooldownLeft = useRef(0)
   const cooldownTimer = useRef<ReturnType<typeof setInterval> | null>(null)
+  // Turnstile token: the submit button stays disabled until the widget
+  // produces one (only when a site key is configured). Tokens are
+  // single-use — every attempt clears the token and resets the widget.
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null)
+  const [captchaReset, setCaptchaReset] = useState(0)
+
+  function resetCaptcha() {
+    setCaptchaToken(null)
+    setCaptchaReset((n) => n + 1)
+  }
 
   useEffect(() => {
     return () => {
@@ -39,8 +50,9 @@ export function ForgotPassword() {
     e.preventDefault()
     setError(null)
     setBusy(true)
-    const err = await requestPasswordReset(email.trim())
+    const err = await requestPasswordReset(email.trim(), captchaToken ?? undefined)
     setBusy(false)
+    resetCaptcha()
     if (err) {
       setError(err)
       return
@@ -80,17 +92,19 @@ export function ForgotPassword() {
         </div>
         {sent ? (
           <div>
+            <TurnstileWidget onToken={setCaptchaToken} resetKey={captchaReset} />
             <button
               type="submit"
               className="btn btn-primary"
-              disabled={busy || cooldown > 0}
+              disabled={busy || cooldown > 0 || (CAPTCHA_ENABLED && !captchaToken)}
             >
               {busy ? 'Sending…' : cooldown > 0 ? `Wait ${cooldown}s…` : 'Send again'}
             </button>
           </div>
         ) : (
           <div>
-            <button type="submit" className="btn btn-primary" disabled={busy}>
+            <TurnstileWidget onToken={setCaptchaToken} resetKey={captchaReset} />
+            <button type="submit" className="btn btn-primary" disabled={busy || (CAPTCHA_ENABLED && !captchaToken)}>
               {busy ? 'Sending…' : 'Send reset link'}
             </button>
           </div>
