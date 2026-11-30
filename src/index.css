@@ -1,9 +1,9 @@
-@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@700;800&family=Inter:wght@400;500&display=swap');
 
 /* Roompilot — design tokens + components.
    UI/UX Pro Max: Research Lab / University Department palette
    (institutional navy + research amber), Corporate Trust pairing
-   (Manrope headings + DM Sans body), Minimalism & Swiss Style.
+   (Manrope 700/800 headings + Inter 400/500 body), Minimalism & Swiss Style.
    One container width everywhere, one button family, WCAG AA. */
 
 html {
@@ -89,7 +89,7 @@ html {
   --info-text: #1e3a8a;
   --radius: 10px;
   --radius-lg: 16px;
-  --sans: "DM Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --display: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
   --header-h: 72px;
   --container: 1200px;
@@ -116,12 +116,14 @@ h1,
 h2,
 h3 {
   font-family: var(--display);
+  font-weight: 700;
   line-height: 1.2;
   margin: 0 0 0.5rem;
 }
 
 p {
   margin: 0 0 1rem;
+  font-weight: 400;
 }
 
 button {
