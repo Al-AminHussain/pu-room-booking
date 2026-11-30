@@ -360,10 +360,19 @@ export async function fetchMyBookings(userId: string): Promise<MyBooking[]> {
   }))
 }
 
-/** Student: ask an admin to cancel a booking (pending or approved). The
- *  status stays as it was — and the room stays blocked — until the admin
- *  decides. The trigger stamps when the request was made. Students never
- *  cancel directly; the trigger rejects that (migration 010). */
+export async function cancelBooking(id: string): Promise<void> {
+  const { error } = await supabase
+    .from('bookings')
+    .update({ status: 'cancelled' })
+    .eq('id', id)
+  if (error) {
+    throw userError('cancelBooking failed:', error, 'Could not cancel the booking.')
+  }
+}
+
+/** Student: ask an admin to cancel an approved booking. The status stays
+ *  'approved' — and the room stays blocked — until the admin decides.
+ *  The trigger stamps when the request was made. Requires migration 006. */
 export async function requestCancellation(id: string): Promise<void> {
   const { error } = await supabase
     .from('bookings')

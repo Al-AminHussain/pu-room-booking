@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '../lib/auth'
-import { fetchMyBookings, requestCancellation, withdrawCancellationRequest, type MyBooking } from '../lib/bookings'
+import { cancelBooking, fetchMyBookings, requestCancellation, withdrawCancellationRequest, type MyBooking } from '../lib/bookings'
 import { cleanCode } from '../lib/rooms'
 import { fmtDate, fmtTime } from '../lib/format'
 import { StatusBadge } from '../components/StatusBadge'
@@ -54,18 +54,22 @@ export function MyBookings() {
     })
   }, [bookings, query])
 
-  /** Runs only after the student confirms in the popup. Every
-   *  cancellation — pending or approved — goes to an admin for
-   *  approval as a request; students never cancel directly. */
+  /** Runs only after the student confirms in the popup. Approved
+   *  bookings need admin approval to cancel, so this only sends the
+   *  request. Pending bookings cancel instantly, as before. */
   async function onConfirmCancel() {
     if (!cancelTarget) return
     setCancellingId(cancelTarget.id)
     try {
-      await requestCancellation(cancelTarget.id)
+      if (cancelTarget.status === 'approved') {
+        await requestCancellation(cancelTarget.id)
+      } else {
+        await cancelBooking(cancelTarget.id)
+      }
       setCancelTarget(null)
       await load()
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Could not send the cancellation request.')
+      setError(err instanceof Error ? err.message : 'Could not cancel the booking.')
     } finally {
       setCancellingId(null)
     }
@@ -124,9 +128,9 @@ export function MyBookings() {
               <h3 style={{ margin: 0 }}>{b.rooms?.room_name ?? 'Room'}</h3>
               {/* Display only: a requested cancellation reads as
                   "Cancellation pending" — the stored status stays
-                  as it was (pending or approved) until the admin
-                  decides, so the room stays blocked. */}
-              {b.cancel_requested ? (
+                  "approved" until the admin decides, so the room
+                  stays blocked. */}
+              {b.cancel_requested && b.status === 'approved' ? (
                 <span className="badge badge-pending">Cancellation pending</span>
               ) : (
                 <StatusBadge status={b.status} />
@@ -150,9 +154,11 @@ export function MyBookings() {
               <div style={{ marginTop: 12 }}>
                 {b.cancel_requested ? (
                   <div>
-                    <p style={{ color: 'var(--muted)', fontSize: 14, margin: '0 0 8px' }}>
-                      Waiting for admin approval.
-                    </p>
+                    {b.status === 'approved' && (
+                      <p style={{ color: 'var(--muted)', fontSize: 14, margin: '0 0 8px' }}>
+                        Waiting for admin approval.
+                      </p>
+                    )}
                     <button
                       type="button"
                       className="btn btn-outline btn-sm"
@@ -169,7 +175,13 @@ export function MyBookings() {
                     disabled={cancellingId === b.id}
                     onClick={() => setCancelTarget(b)}
                   >
-                    {cancellingId === b.id ? 'Sending…' : 'Request cancellation'}
+                    {cancellingId === b.id
+                      ? b.status === 'approved'
+                        ? 'Sending…'
+                        : 'Cancelling…'
+                      : b.status === 'approved'
+                        ? 'Request cancellation'
+                        : 'Cancel booking'}
                   </button>
                 )}
               </div>
@@ -179,8 +191,16 @@ export function MyBookings() {
       </div>
       {cancelTarget && (
         <ConfirmModal
-          title="Request cancellation?"
-          confirmLabel="Send cancellation request"
+          title={
+            cancelTarget.status === 'approved'
+              ? 'Request cancellation?'
+              : 'Cancel this booking?'
+          }
+          confirmLabel={
+            cancelTarget.status === 'approved'
+              ? 'Send cancellation request'
+              : 'Cancel booking'
+          }
           confirmClass="btn-danger"
           busy={cancellingId === cancelTarget.id}
           onConfirm={() => void onConfirmCancel()}
@@ -198,7 +218,7 @@ export function MyBookings() {
           <p>
             {cancelTarget.status === 'approved'
               ? 'This booking is already approved, so the cancellation goes to an admin for approval. The room stays booked until the admin approves.'
-              : 'This booking is still pending, so the cancellation goes to an admin for approval. It stays pending until the admin approves.'}
+              : 'The time slot will free up for someone else.'}
           </p>
         </ConfirmModal>
       )}
