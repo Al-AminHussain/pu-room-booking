@@ -27,6 +27,7 @@ export function Header() {
         <nav id="main-nav" className={menuOpen ? 'main-nav open' : 'main-nav'} aria-label="Main">
           <NavLink to="/rooms" onClick={closeMenu}>Rooms</NavLink>
           {user && profile?.role !== 'admin' && <NavLink to="/my-bookings" onClick={closeMenu}>My Bookings</NavLink>}
+          {user && <NavLink to="/profile" onClick={closeMenu}>Profile</NavLink>}
           {profile?.role === 'admin' && <NavLink to="/office-7k2" onClick={closeMenu}>Admin</NavLink>}
           <div className="nav-auth">
             {user ? (

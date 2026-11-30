@@ -11,6 +11,7 @@ import { ForgotPassword } from './pages/ForgotPassword'
 import { ResetPassword } from './pages/ResetPassword'
 import { Dashboard } from './pages/Dashboard'
 import { MyBookings } from './pages/MyBookings'
+import { Profile } from './pages/Profile'
 import { Admin } from './pages/Admin'
 
 function NotFound() {
@@ -50,6 +51,14 @@ export default function App() {
               element={
                 <RequireAuth>
                   <MyBookings />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/profile"
+              element={
+                <RequireAuth>
+                  <Profile />
                 </RequireAuth>
               }
             />
