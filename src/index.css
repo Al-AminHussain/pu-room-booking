@@ -869,9 +869,36 @@ table.data th {
 .site-footer {
   border-top: 1px solid var(--border);
   background: var(--card);
-  padding: 28px 0;
+  padding: 30px 0;
   color: var(--muted);
   font-size: 14px;
+}
+.footer-content {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+.footer-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--navy);
+  font-family: var(--display);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.footer-brand-mark {
+  display: block;
+  width: 52px;
+  height: 40px;
+  object-fit: contain;
+}
+.footer-copy {
+  text-align: right;
 }
 .site-footer .disclaimer {
   font-weight: 600;
@@ -879,6 +906,16 @@ table.data th {
 }
 .site-footer p {
   margin-bottom: 4px;
+}
+@media (max-width: 640px) {
+  .footer-content {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .footer-copy {
+    text-align: left;
+  }
 }
 
 /* Centered confirmation popup. */

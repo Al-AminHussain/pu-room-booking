@@ -57,12 +57,18 @@ export function Header() {
 export function Footer() {
   return (
     <footer className="site-footer">
-      <div className="container">
-        <p className="disclaimer">
-          Student-built hackathon prototype. This is not an official university
-          service.
-        </p>
-        <p>Built by Team Syntax_Error for Web Fusion 2026.</p>
+      <div className="container footer-content">
+        <Link to="/" className="footer-brand" aria-label="Roompilot home">
+          <img src="/logo.png" alt="" className="footer-brand-mark" />
+          <span>Roompilot</span>
+        </Link>
+        <div className="footer-copy">
+          <p className="disclaimer">
+            Student-built hackathon prototype. This is not an official university
+            service.
+          </p>
+          <p>Built by Team Syntax_Error for Web Fusion 2026.</p>
+        </div>
       </div>
     </footer>
   )
