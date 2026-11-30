@@ -216,7 +216,7 @@ const STRENGTH_LABELS = ['Weak', 'Weak', 'Fair', 'Good', 'Strong']
 const STRENGTH_COLORS = ['#c0392b', '#c0392b', '#e67e22', '#7a9e1d', '#1e7b34']
 
 export function Register() {
-  const { signUp } = useAuth()
+  const { signUp, resendConfirmation } = useAuth()
   const navigate = useNavigate()
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
@@ -224,8 +224,20 @@ export function Register() {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const strength = PASSWORD_CHECKS.reduce((n, c) => n + (c.test(password) ? 1 : 0), 0)
-  // Anti-spam cooldown: after ANY submit attempt the button stays disabled
-  // for 30 seconds. One timer per submit; typing never resets it.
+  // Set once a registration succeeds but the email is still unconfirmed:
+  // the form then shows a resend button for this address instead of the
+  // "Create account" button.
+  const [registeredEmail, setRegisteredEmail] = useState<string | null>(null)
+  const [info, setInfo] = useState<string | null>(null)
+  const [resent, setResent] = useState(false)
+  const [resendBusy, setResendBusy] = useState(false)
+  // Resends from this page are capped at 3 per page load. The cap resets
+  // on reload; the server-side 60-second window between confirmation
+  // sends is the real backstop.
+  const [resendCount, setResendCount] = useState(0)
+  // Anti-spam cooldown: once validation passes, the button stays disabled
+  // for 30 seconds. One timer per submit; typing never resets it. The
+  // same cooldown gates the resend button.
   const [cooldown, setCooldown] = useState(0)
   const cooldownLeft = useRef(0)
   const cooldownTimer = useRef<ReturnType<typeof setInterval> | null>(null)
@@ -252,7 +264,8 @@ export function Register() {
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
-    startCooldown()
+    // While the resend button is shown, Enter must not re-submit the form.
+    if (registeredEmail) return
     setError(null)
     if (fullName.trim().length < 2) {
       setError('Please enter your full name.')
@@ -266,14 +279,49 @@ export function Register() {
       setError('Temporary email addresses are not allowed. Please use a permanent email address.')
       return
     }
+    // The cooldown starts only after validation passes, so a typo does
+    // not cost the user 30 seconds.
+    startCooldown()
     setBusy(true)
-    const err = await signUp(email.trim(), password, fullName.trim())
+    const result = await signUp(email.trim(), password, fullName.trim())
     setBusy(false)
+    if (result.error) {
+      setError(result.error)
+      return
+    }
+    if (result.needsConfirmation) {
+      setRegisteredEmail(email.trim())
+      setInfo(`Account created. We sent a confirmation email to ${email.trim()} — please check your inbox, then log in.`)
+      return
+    }
+    navigate('/dashboard')
+  }
+
+  async function onResend() {
+    if (!registeredEmail || resendCount >= 3) return
+    setResendBusy(true)
+    const err = await resendConfirmation(registeredEmail)
+    setResendBusy(false)
+    // Every resend attempt restarts the 30-second cooldown.
+    startCooldown()
+    setResendCount((c) => c + 1)
     if (err) {
       setError(err)
       return
     }
-    navigate('/dashboard')
+    setResent(true)
+  }
+
+  function onEmailChange(value: string) {
+    setEmail(value)
+    // Editing the email after a successful registration starts over: the
+    // resend button belongs to the address that was registered.
+    if (registeredEmail !== null) {
+      setRegisteredEmail(null)
+      setResendCount(0)
+      setResent(false)
+      setInfo(null)
+    }
   }
 
   return (
@@ -285,6 +333,9 @@ export function Register() {
       <form className="form" onSubmit={onSubmit}>
         {error && (
           <div className="alert alert-error" role="alert">{error}</div>
+        )}
+        {info && (
+          <div className="alert alert-info" role="status">{info}</div>
         )}
         <div className="field">
           <label htmlFor="reg-name">Full name</label>
@@ -304,7 +355,7 @@ export function Register() {
             type="email"
             autoComplete="email"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e) => onEmailChange(e.target.value)}
             required
           />
         </div>
@@ -350,11 +401,37 @@ export function Register() {
             </div>
           )}
         </div>
-        <div>
-          <button type="submit" className="btn btn-primary" disabled={busy || cooldown > 0}>
-            {busy ? 'Creating account…' : cooldown > 0 ? `Wait ${cooldown}s…` : 'Create account'}
-          </button>
-        </div>
+        {registeredEmail ? (
+          <div>
+            <p className="hint" style={{ marginBottom: 8 }}>
+              Didn't get the email? You can resend it.
+            </p>
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={resendBusy || cooldown > 0 || resendCount >= 3}
+              onClick={() => void onResend()}
+            >
+              {resendBusy ? 'Sending…' : cooldown > 0 ? `Wait ${cooldown}s…` : 'Resend confirmation email'}
+            </button>
+            {resent && resendCount < 3 && (
+              <p className="hint" style={{ marginTop: 6 }} role="status">
+                Confirmation email sent — check your inbox.
+              </p>
+            )}
+            {resendCount >= 3 && (
+              <p className="hint" style={{ marginTop: 6 }} role="status">
+                You've requested several confirmation emails. Please check your inbox (and spam folder) — or use the Resend option on the login page.
+              </p>
+            )}
+          </div>
+        ) : (
+          <div>
+            <button type="submit" className="btn btn-primary" disabled={busy || cooldown > 0}>
+              {busy ? 'Creating account…' : cooldown > 0 ? `Wait ${cooldown}s…` : 'Create account'}
+            </button>
+          </div>
+        )}
         <p style={{ fontSize: 14 }}>
           Already have an account? <Link to="/login">Log in</Link>
         </p>

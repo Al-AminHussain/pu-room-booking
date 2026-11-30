@@ -14,13 +14,26 @@ interface AuthState {
   user: User | null
   profile: Profile | null
   loading: boolean
-  signUp: (email: string, password: string, fullName: string) => Promise<string | null>
+  signUp: (
+    email: string,
+    password: string,
+    fullName: string,
+  ) => Promise<{ error: string | null; needsConfirmation: boolean }>
   signIn: (email: string, password: string) => Promise<string | null>
   resendConfirmation: (email: string) => Promise<string | null>
   signOut: () => Promise<void>
 }
 
 const AuthContext = createContext<AuthState | null>(null)
+
+// Supabase sometimes surfaces its own rate-limit wording (for example
+// "Email rate limit exceeded"). Users must never see that raw text.
+function friendlyAuthError(message: string): string {
+  if (/rate.?limit|too many|429/i.test(message)) {
+    return 'Too many requests right now. Please wait a few minutes and try again.'
+  }
+  return message
+}
 
 async function loadProfile(userId: string): Promise<Profile | null> {
   const { data, error } = await supabase
@@ -64,7 +77,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     email: string,
     password: string,
     fullName: string,
-  ): Promise<string | null> {
+  ): Promise<{ error: string | null; needsConfirmation: boolean }> {
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
@@ -75,16 +88,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         emailRedirectTo: window.location.origin + '/',
       },
     })
-    if (error) return error.message
+    if (error) return { error: friendlyAuthError(error.message), needsConfirmation: false }
     const newUser = data.user
-    if (!newUser) return 'Registration failed. Please try again.'
+    if (!newUser) return { error: 'Registration failed. Please try again.', needsConfirmation: false }
     if (!data.session) {
-      return 'Account created. Please check your email to confirm it, then log in.'
+      // Email confirmation is on: no session yet. The caller shows the
+      // resend button for this address instead of navigating away.
+      return { error: null, needsConfirmation: true }
     }
     // The profile is created by the database trigger (handle_new_user);
     // the client only loads it.
     setProfile(await loadProfile(newUser.id))
-    return null
+    return { error: null, needsConfirmation: false }
   }
 
   async function signIn(email: string, password: string): Promise<string | null> {
@@ -109,7 +124,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       type: 'signup',
       email,
     })
-    if (error) return error.message
+    if (error) return friendlyAuthError(error.message)
     return null
   }
 
