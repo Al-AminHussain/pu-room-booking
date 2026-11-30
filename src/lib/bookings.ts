@@ -370,6 +370,23 @@ export async function cancelBooking(id: string): Promise<void> {
   }
 }
 
+/** Student: ask an admin to cancel an approved booking. The status stays
+ *  'approved' — and the room stays blocked — until the admin decides.
+ *  The trigger stamps when the request was made. Requires migration 006. */
+export async function requestCancellation(id: string): Promise<void> {
+  const { error } = await supabase
+    .from('bookings')
+    .update({ cancel_requested: true })
+    .eq('id', id)
+  if (error) {
+    throw userError(
+      'requestCancellation failed:',
+      error,
+      'Could not send the cancellation request. Please try again.',
+    )
+  }
+}
+
 export type AdminBooking = Booking & {
   rooms: Pick<Room, 'room_name' | 'room_code' | 'room_type'> | null
   profiles: { full_name: string } | null
@@ -409,4 +426,51 @@ export async function reviewBooking(
   if (error) {
     throw userError('reviewBooking failed:', error, 'Could not update the booking.')
   }
+}
+
+/** Admin only: approve (status -> cancelled) or decline a cancellation
+ *  request. The trigger stamps cancelled_at on approval and clears the
+ *  request flags either way. Requires migration 006. */
+export async function decideCancellation(
+  id: string,
+  approve: boolean,
+): Promise<void> {
+  const { error } = await supabase
+    .from('bookings')
+    .update(
+      approve
+        ? { status: 'cancelled', cancel_requested: false, cancel_requested_at: null }
+        : { cancel_requested: false, cancel_requested_at: null },
+    )
+    .eq('id', id)
+  if (error) {
+    throw userError(
+      'decideCancellation failed:',
+      error,
+      'Could not update the cancellation request. Please try again.',
+    )
+  }
+}
+
+/** Admin only: bookings with a pending cancellation request, newest
+ *  first. Requires migration 006. */
+export async function fetchCancellationRequests(): Promise<AdminBooking[]> {
+  const { data, error } = await supabase
+    .from('bookings')
+    .select(
+      '*, rooms(room_name, room_code, room_type), profiles!bookings_user_id_fkey(full_name)',
+    )
+    .eq('cancel_requested', true)
+    .order('cancel_requested_at', { ascending: false })
+  if (error) {
+    throw userError(
+      'fetchCancellationRequests failed:',
+      error,
+      'Could not load cancellation requests.',
+    )
+  }
+  return ((data ?? []) as AdminBooking[]).map((b) => ({
+    ...b,
+    rooms: b.rooms ? { ...b.rooms, room_name: cleanRoomName(b.rooms.room_name) } : null,
+  }))
 }

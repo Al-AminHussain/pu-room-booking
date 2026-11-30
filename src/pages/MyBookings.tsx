@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '../lib/auth'
-import { cancelBooking, fetchMyBookings, type MyBooking } from '../lib/bookings'
+import { cancelBooking, fetchMyBookings, requestCancellation, type MyBooking } from '../lib/bookings'
 import { cleanCode } from '../lib/rooms'
 import { fmtDate, fmtTime } from '../lib/format'
 import { StatusBadge } from '../components/StatusBadge'
@@ -52,12 +52,18 @@ export function MyBookings() {
     })
   }, [bookings, query])
 
-  /** Runs only after the student confirms in the popup. */
+  /** Runs only after the student confirms in the popup. Approved
+   *  bookings need admin approval to cancel, so this only sends the
+   *  request. Pending bookings cancel instantly, as before. */
   async function onConfirmCancel() {
     if (!cancelTarget) return
     setCancellingId(cancelTarget.id)
     try {
-      await cancelBooking(cancelTarget.id)
+      if (cancelTarget.status === 'approved') {
+        await requestCancellation(cancelTarget.id)
+      } else {
+        await cancelBooking(cancelTarget.id)
+      }
       setCancelTarget(null)
       await load()
     } catch (err: unknown) {
@@ -119,14 +125,26 @@ export function MyBookings() {
             </dl>
             {(b.status === 'pending' || b.status === 'approved') && (
               <div style={{ marginTop: 12 }}>
-                <button
-                  type="button"
-                  className="btn btn-danger btn-sm"
-                  disabled={cancellingId === b.id}
-                  onClick={() => setCancelTarget(b)}
-                >
-                  {cancellingId === b.id ? 'Cancelling…' : 'Cancel booking'}
-                </button>
+                {b.cancel_requested && b.status === 'approved' ? (
+                  <p style={{ color: 'var(--muted)', fontSize: 14, margin: 0 }}>
+                    Cancellation requested — waiting for admin approval.
+                  </p>
+                ) : (
+                  <button
+                    type="button"
+                    className="btn btn-danger btn-sm"
+                    disabled={cancellingId === b.id}
+                    onClick={() => setCancelTarget(b)}
+                  >
+                    {cancellingId === b.id
+                      ? b.status === 'approved'
+                        ? 'Sending…'
+                        : 'Cancelling…'
+                      : b.status === 'approved'
+                        ? 'Request cancellation'
+                        : 'Cancel booking'}
+                  </button>
+                )}
               </div>
             )}
           </article>
@@ -134,8 +152,16 @@ export function MyBookings() {
       </div>
       {cancelTarget && (
         <ConfirmModal
-          title="Cancel this booking?"
-          confirmLabel="Cancel booking"
+          title={
+            cancelTarget.status === 'approved'
+              ? 'Request cancellation?'
+              : 'Cancel this booking?'
+          }
+          confirmLabel={
+            cancelTarget.status === 'approved'
+              ? 'Send cancellation request'
+              : 'Cancel booking'
+          }
           confirmClass="btn-danger"
           busy={cancellingId === cancelTarget.id}
           onConfirm={() => void onConfirmCancel()}
@@ -150,7 +176,11 @@ export function MyBookings() {
             (Bangladesh time)
           </p>
           <p>Purpose: {cancelTarget.purpose}</p>
-          <p>The time slot will free up for someone else.</p>
+          <p>
+            {cancelTarget.status === 'approved'
+              ? 'This booking is already approved, so the cancellation goes to an admin for approval. The room stays booked until the admin approves.'
+              : 'The time slot will free up for someone else.'}
+          </p>
         </ConfirmModal>
       )}
     </div>

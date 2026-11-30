@@ -44,6 +44,11 @@ export interface Booking {
   reviewed_at: string | null
   review_note: string | null
   cancelled_at: string | null
+  /** True while a cancellation request waits for an admin decision.
+   *  The status stays 'approved' until then, so the room stays blocked.
+   *  Null until migration 006 adds the columns. */
+  cancel_requested: boolean
+  cancel_requested_at: string | null
   created_at: string
   updated_at: string
 }

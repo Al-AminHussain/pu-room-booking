@@ -32,7 +32,7 @@ export default function App() {
             <Route path="/rooms/:id" element={<RoomDetail />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
-            <Route path="/admin/login" element={<AdminLogin />} />
+            <Route path="/office-7k2/login" element={<AdminLogin />} />
             <Route
               path="/dashboard"
               element={
@@ -50,7 +50,7 @@ export default function App() {
               }
             />
             <Route
-              path="/admin"
+              path="/office-7k2"
               element={
                 <RequireRole role="admin">
                   <Admin />

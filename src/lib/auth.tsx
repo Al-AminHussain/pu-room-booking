@@ -151,7 +151,7 @@ export function RequireRole({
   // Logged-out users go to the matching sign-in page: admins to the
   // dedicated admin sign-in, everyone else to the student login.
   if (!user) {
-    return <Navigate to={role === 'admin' ? '/admin/login' : '/login'} replace />
+    return <Navigate to={role === 'admin' ? '/office-7k2/login' : '/login'} replace />
   }
   // The role comes from the profiles table (trusted source), never from the
   // browser. A signed-in user with the wrong role is denied and sent to a

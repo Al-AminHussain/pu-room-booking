@@ -40,7 +40,7 @@ export function Login() {
     // Read the role fresh from the profiles table (trusted source): admins
     // land on the admin dashboard, students on their dashboard.
     const freshProfile = await getCurrentProfile()
-    navigate(freshProfile?.role === 'admin' ? '/admin' : '/dashboard')
+    navigate(freshProfile?.role === 'admin' ? '/office-7k2' : '/dashboard')
   }
 
   return (
@@ -104,11 +104,11 @@ export function AdminLogin() {
     }
     // Verify the role from the profiles table (trusted source) before
     // granting the Admin Dashboard. A signed-in student is denied here
-    // and signed out again — never let through to /admin.
+    // and signed out again — never let through to /office-7k2.
     const freshProfile = await getCurrentProfile()
     setBusy(false)
     if (freshProfile?.role === 'admin') {
-      navigate('/admin')
+      navigate('/office-7k2')
       return
     }
     await signOut()

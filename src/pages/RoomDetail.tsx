@@ -252,7 +252,7 @@ export function RoomDetail() {
             {isAdmin ? (
               <div className="alert alert-info" role="note" style={{ marginBottom: 0 }}>
                 Admins cannot book rooms. Booking is for students — review
-                requests in the <Link to="/admin">Admin Dashboard</Link>.
+                requests in the <Link to="/office-7k2">Admin Dashboard</Link>.
               </div>
             ) : !user ? (
               <p>

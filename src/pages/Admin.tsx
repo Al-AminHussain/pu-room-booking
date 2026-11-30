@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
+  decideCancellation,
   fetchAllBookings,
+  fetchCancellationRequests,
   reviewBooking,
   type AdminBooking,
 } from '../lib/bookings'
 import type { BookingStatus } from '../lib/types'
 import { cleanCode, cleanRoomName } from '../lib/rooms'
-import { fmtDate, fmtTime } from '../lib/format'
+import { fmtDate, fmtDateTime, fmtTime } from '../lib/format'
 import { StatusBadge } from '../components/StatusBadge'
 import { ConfirmModal } from '../components/ConfirmModal'
 import { AdminRooms } from '../components/AdminRooms'
@@ -27,12 +29,19 @@ export function Admin() {
   const [error, setError] = useState<string | null>(null)
   const [filter, setFilter] = useState<Filter>('pending')
   const [search, setSearch] = useState('')
-  const [tab, setTab] = useState<'bookings' | 'rooms'>('bookings')
+  const [tab, setTab] = useState<'bookings' | 'rooms' | 'cancellations'>('bookings')
   const [notes, setNotes] = useState<Record<string, string>>({})
   const [actingId, setActingId] = useState<string | null>(null)
   const [confirm, setConfirm] = useState<{
     booking: AdminBooking
     status: 'approved' | 'rejected'
+  } | null>(null)
+  const [cancellations, setCancellations] = useState<AdminBooking[]>([])
+  const [cancelLoading, setCancelLoading] = useState(true)
+  const [cancelError, setCancelError] = useState<string | null>(null)
+  const [cancelConfirm, setCancelConfirm] = useState<{
+    booking: AdminBooking
+    approve: boolean
   } | null>(null)
 
   const load = useCallback(async () => {
@@ -50,6 +59,24 @@ export function Admin() {
   useEffect(() => {
     void load()
   }, [load])
+
+  const loadCancellations = useCallback(async () => {
+    setCancelLoading(true)
+    try {
+      setCancellations(await fetchCancellationRequests())
+      setCancelError(null)
+    } catch (err: unknown) {
+      setCancelError(
+        err instanceof Error ? err.message : 'Could not load cancellation requests.',
+      )
+    } finally {
+      setCancelLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    void loadCancellations()
+  }, [loadCancellations])
 
   const counts = {
     pending: bookings.filter((b) => b.status === 'pending').length,
@@ -111,9 +138,35 @@ export function Admin() {
     }
   }
 
+  /** Runs only after the admin confirms in the popup. */
+  async function onConfirmCancelDecision() {
+    if (!cancelConfirm) return
+    const { booking, approve } = cancelConfirm
+    setActingId(booking.id)
+    setCancelError(null)
+    try {
+      await decideCancellation(booking.id, approve)
+      setCancelConfirm(null)
+      await loadCancellations()
+      await load()
+    } catch (err: unknown) {
+      setCancelError(
+        err instanceof Error ? err.message : 'Could not update the cancellation request.',
+      )
+    } finally {
+      setActingId(null)
+    }
+  }
+
   return (
     <div className="page container">
-      <h1>{tab === 'bookings' ? 'Admin — Booking requests' : 'Admin — Rooms'}</h1>
+      <h1>
+        {tab === 'bookings'
+          ? 'Admin — Booking requests'
+          : tab === 'rooms'
+            ? 'Admin — Rooms'
+            : 'Admin — Cancellation requests'}
+      </h1>
 
       <div className="filter-bar" role="group" aria-label="Admin sections">
         <button
@@ -127,6 +180,15 @@ export function Admin() {
         <button
           type="button"
           className="btn btn-outline btn-sm"
+          aria-pressed={tab === 'cancellations'}
+          onClick={() => setTab('cancellations')}
+        >
+          Cancellation requests
+          {cancellations.length > 0 ? ` (${cancellations.length})` : ''}
+        </button>
+        <button
+          type="button"
+          className="btn btn-outline btn-sm"
           aria-pressed={tab === 'rooms'}
           onClick={() => setTab('rooms')}
         >
@@ -136,6 +198,116 @@ export function Admin() {
 
       {tab === 'rooms' ? (
         <AdminRooms />
+      ) : tab === 'cancellations' ? (
+        <>
+          <p>
+            Students asked to cancel an approved booking. Approving frees
+            the room; declining keeps the booking.
+          </p>
+          {cancelError && (
+            <div className="alert alert-error" role="alert">{cancelError}</div>
+          )}
+          {cancelLoading && <p className="loading">Loading requests…</p>}
+          {!cancelLoading && cancellations.length === 0 && (
+            <div className="empty">No cancellation requests.</div>
+          )}
+          {!cancelLoading && cancellations.length > 0 && (
+            <div className="table-wrap">
+              <table className="data">
+                <thead>
+                  <tr>
+                    <th>Student</th>
+                    <th>Room</th>
+                    <th>Purpose</th>
+                    <th>Date &amp; time</th>
+                    <th>Requested</th>
+                    <th>Decision</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {cancellations.map((b) => (
+                    <tr key={b.id}>
+                      <td>{b.profiles?.full_name ?? 'Unknown'}</td>
+                      <td>{b.rooms?.room_name ?? 'Room'}</td>
+                      <td>{b.purpose}</td>
+                      <td>
+                        {fmtDate(b.start_at)}
+                        <br />
+                        {fmtTime(b.start_at)} – {fmtTime(b.end_at)}
+                      </td>
+                      <td>
+                        {b.cancel_requested_at
+                          ? fmtDateTime(b.cancel_requested_at)
+                          : '—'}
+                      </td>
+                      <td>
+                        <div style={{ display: 'flex', gap: 8 }}>
+                          <button
+                            type="button"
+                            className="btn btn-primary btn-sm"
+                            disabled={actingId === b.id}
+                            onClick={() =>
+                              setCancelConfirm({ booking: b, approve: true })
+                            }
+                          >
+                            Approve
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-danger btn-sm"
+                            disabled={actingId === b.id}
+                            onClick={() =>
+                              setCancelConfirm({ booking: b, approve: false })
+                            }
+                          >
+                            Decline
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          {cancelConfirm && (
+            <ConfirmModal
+              title={
+                cancelConfirm.approve
+                  ? 'Approve this cancellation?'
+                  : 'Decline this cancellation?'
+              }
+              confirmLabel={
+                cancelConfirm.approve
+                  ? 'Approve cancellation'
+                  : 'Decline cancellation'
+              }
+              confirmClass={
+                cancelConfirm.approve ? 'btn-primary' : 'btn-danger'
+              }
+              busy={actingId === cancelConfirm.booking.id}
+              onConfirm={() => void onConfirmCancelDecision()}
+              onClose={() => setCancelConfirm(null)}
+            >
+              <p>
+                <strong>{cancelConfirm.booking.rooms?.room_name ?? 'Room'}</strong>
+                {' — '}
+                {cancelConfirm.booking.profiles?.full_name ?? 'Unknown student'}
+              </p>
+              <p>
+                {fmtDate(cancelConfirm.booking.start_at)},{' '}
+                {fmtTime(cancelConfirm.booking.start_at)} –{' '}
+                {fmtTime(cancelConfirm.booking.end_at)}
+              </p>
+              <p>Purpose: {cancelConfirm.booking.purpose}</p>
+              <p>
+                {cancelConfirm.approve
+                  ? 'The booking will be cancelled and the time slot will free up.'
+                  : 'The booking stays approved and the room stays booked.'}
+              </p>
+            </ConfirmModal>
+          )}
+        </>
       ) : (
         <>
           <p>
@@ -212,6 +384,11 @@ export function Admin() {
                   </td>
                   <td>
                     <StatusBadge status={b.status} />
+                    {b.cancel_requested && (
+                      <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 4 }}>
+                        Cancellation requested
+                      </div>
+                    )}
                     {b.review_note && (
                       <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 4 }}>
                         Note: {b.review_note}

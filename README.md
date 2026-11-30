@@ -20,7 +20,7 @@ Live demo: https://roompilot-app.vercel.app/
 2. **Check availability** — pick a date and see the day's availability grid. Free hours are open, booked hours are marked. Tap a free hour and the booking form fills itself in.
 3. **Send a request** — choose a time and write the purpose. If the room is already requested or approved for that time, the request is blocked with a clear message — the same room can never be double-booked.
 4. **Admin reviews** — an admin approves or rejects the request, with a note.
-5. **Manage your bookings** — see every request in My Bookings, search through them, and cancel one you no longer need.
+5. **Manage your bookings** — see every request in My Bookings, search through them, and cancel a pending request instantly. Cancelling an approved booking sends a cancellation request to an admin for approval.
 
 ## What students can do
 
@@ -29,7 +29,7 @@ Live demo: https://roompilot-app.vercel.app/
 - Pick a date and see the day's availability grid — tap a free hour to fill the booking form
 - Send a booking request with a purpose
 - See all their bookings in My Bookings, with the current status, and search through them by room, purpose or status
-- Cancel a booking they no longer need
+- Cancel a pending booking instantly, or send a cancellation request for an approved booking — an admin approves or declines it
 - Get a clear message when a time is already taken — overlapping requests are blocked, so a room is never double-booked
 
 ## What admins can do
@@ -37,6 +37,7 @@ Live demo: https://roompilot-app.vercel.app/
 - See every booking request in one place, with who asked for it and when — requests waiting for a decision sit at the top
 - Search requests by room, student or purpose, and filter by status
 - Approve or reject a request, with a note
+- Decide cancellation requests — approve to free the room, or decline to keep the booking
 - Manage rooms — add a room with an optional photo, edit its details, or deactivate a room so it stops accepting new bookings. Existing bookings are never affected, and a room with the same code or name cannot be added twice
 - Search rooms in the Rooms tab, and jump straight to the add-room form
 
@@ -47,6 +48,7 @@ Live demo: https://roompilot-app.vercel.app/
 - Admins cannot book rooms — booking is for students only
 - Only admins can add or edit rooms, or upload room photos
 - Roles cannot be changed from inside the app
+- An approved booking can only be cancelled with admin approval
 
 ## Sample data
 
