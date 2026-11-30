@@ -21,6 +21,8 @@ interface AuthState {
   ) => Promise<{ error: string | null; needsConfirmation: boolean }>
   signIn: (email: string, password: string) => Promise<string | null>
   resendConfirmation: (email: string) => Promise<string | null>
+  requestPasswordReset: (email: string) => Promise<string | null>
+  updatePassword: (password: string) => Promise<string | null>
   signOut: () => Promise<void>
 }
 
@@ -134,6 +136,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return null
   }
 
+  async function requestPasswordReset(email: string): Promise<string | null> {
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: window.location.origin + '/reset-password',
+    })
+    if (!error) return null
+    // Only a rate limit is ever shown. GoTrue already answers an
+    // unregistered address with success, and every other failure is
+    // swallowed so the caller can never reveal whether the address is
+    // registered.
+    if (/rate.?limit|too many|429/i.test(error.message)) {
+      return friendlyAuthError(error.message)
+    }
+    return null
+  }
+
+  async function updatePassword(password: string): Promise<string | null> {
+    const { error } = await supabase.auth.updateUser({ password })
+    if (!error) return null
+    if (/rate.?limit|too many|429/i.test(error.message)) {
+      return friendlyAuthError(error.message)
+    }
+    return 'Could not update your password. Please request a new reset link.'
+  }
+
   async function signOut(): Promise<void> {
     await supabase.auth.signOut()
     setUser(null)
@@ -142,7 +168,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, profile, loading, signUp, signIn, resendConfirmation, signOut }}
+      value={{ user, profile, loading, signUp, signIn, resendConfirmation, requestPasswordReset, updatePassword, signOut }}
     >
       {children}
     </AuthContext.Provider>

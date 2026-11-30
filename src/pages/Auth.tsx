@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { getCurrentProfile, useAuth } from '../lib/auth'
 import { isDisposableEmail } from '../lib/disposableEmail'
 
-function AuthCard({
+export function AuthCard({
   title,
   children,
 }: {
@@ -23,6 +23,9 @@ function AuthCard({
 export function Login() {
   const { signIn, resendConfirmation } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
+  const passwordReset =
+    (location.state as { passwordReset?: boolean } | null)?.passwordReset === true
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -71,6 +74,11 @@ export function Login() {
         {error && (
           <div className="alert alert-error" role="alert">{error}</div>
         )}
+        {passwordReset && (
+          <div className="alert alert-info" role="status">
+            Your password has been updated. Please log in with your new password.
+          </div>
+        )}
         {notConfirmed && (
           <div style={{ marginTop: 8 }}>
             <p className="hint" style={{ marginBottom: 8 }}>
@@ -113,6 +121,9 @@ export function Login() {
             required
           />
         </div>
+        <p style={{ fontSize: 14 }}>
+          <Link to="/forgot-password">Forgot Password?</Link>
+        </p>
         <div>
           <button type="submit" className="btn btn-primary" disabled={busy}>
             {busy ? 'Logging in…' : 'Log in'}
@@ -202,7 +213,7 @@ export function AdminLogin() {
 }
 
 /** Password strength: one point per requirement met. */
-const PASSWORD_CHECKS = [
+export const PASSWORD_CHECKS = [
   { label: '8+ characters', test: (pw: string) => pw.length >= 8 },
   { label: 'Uppercase and lowercase', test: (pw: string) => /[a-z]/.test(pw) && /[A-Z]/.test(pw) },
   { label: 'A number', test: (pw: string) => /\d/.test(pw) },
@@ -211,8 +222,8 @@ const PASSWORD_CHECKS = [
 
 // Score 0–4; index 0 and 1 are both Weak so a 1-point password is not
 // flattered with "Fair".
-const STRENGTH_LABELS = ['Weak', 'Weak', 'Fair', 'Good', 'Strong']
-const STRENGTH_COLORS = ['#c0392b', '#c0392b', '#e67e22', '#7a9e1d', '#1e7b34']
+export const STRENGTH_LABELS = ['Weak', 'Weak', 'Fair', 'Good', 'Strong']
+export const STRENGTH_COLORS = ['#c0392b', '#c0392b', '#e67e22', '#7a9e1d', '#1e7b34']
 
 export function Register() {
   const { signUp, resendConfirmation } = useAuth()
